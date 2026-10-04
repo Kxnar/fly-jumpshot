@@ -1,0 +1,7 @@
+data/
+.venv/
+node_modules/
+brain.json
+weights.json
+logs/
+*.log

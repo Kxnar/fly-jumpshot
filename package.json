@@ -1,0 +1,11 @@
+{
+  "name": "fly-hoops",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Teach an embodied fruit fly to shoot a basketball: connectome-flavoured control policy trained with evolution strategies inside a browser sim.",
+  "scripts": {
+    "train": "node tools/train.mjs",
+    "serve": "node tools/serve.mjs"
+  }
+}
