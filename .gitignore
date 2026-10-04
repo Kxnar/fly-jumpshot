@@ -1,7 +1,6 @@
 data/
 .venv/
 node_modules/
-brain.json
-weights.json
 logs/
+weights.json
 *.log

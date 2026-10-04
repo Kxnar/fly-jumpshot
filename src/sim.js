@@ -198,26 +198,56 @@ function ballStep(env, dt) {
 // Closest approach of a ballistic trajectory to a point. Scoring only on the
 // rim-plane crossing makes "let go" a pure step function, so this grades the
 // release instead: how far would this shot miss if nothing else touched it?
-function shotMiss(p, v, tgt) {
+//
+// With r = p - tgt and w = (0, -g/2, 0), the squared distance along the arc is
+//
+//   f(t) = |r + v t + w t^2|^2
+//        = (g^2/4) t^4 - g*v1 t^3 + (v.v - g*ry) t^2 + 2(r.v) t + r.r
+//
+// The linear term 2(r.v)t has to be there. Folding it into the t^2 coefficient
+// minimises something that is not the distance to the rim, and when the
+// malformed quartic has no positive stationary point it silently returns the
+// t = 0 value -- i.e. "your miss equals how far you are from the basket right
+// now", which is a constant, not a grading of the release.
+//
+// A grid scan plus golden-section refinement finds the interior minimum
+// without the discriminant test that made the old version fall over.
+export function shotMiss(p, v, tgt) {
   const g = C.G;
   const rx = p[0] - tgt[0], ry = p[1] - tgt[1], rz = p[2] - tgt[2];
   const A = (g * g) / 4;
   const B = -g * v[1];
-  const Cc = 2 * (rx * v[0] + ry * v[1] + rz * v[2]) +
-             (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - g * ry);
+  const C2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - g * ry;
+  const C1 = 2 * (rx * v[0] + ry * v[1] + rz * v[2]);
   const D = rx * rx + ry * ry + rz * rz;
 
-  let best = D;                                   // t = 0
-  const disc = 9 * B * B - 32 * A * Cc;          // f'(t) = t (4A t^2 + 3B t + 2C)
-  if (disc >= 0) {
-    const sq = Math.sqrt(disc);
-    for (const t of [(-3 * B + sq) / (8 * A), (-3 * B - sq) / (8 * A)]) {
-      if (t <= 0) continue;
-      const f = A * t * t * t * t + B * t * t * t + Cc * t * t + D;
-      if (f >= 0 && f < best) best = f;
-    }
+  const f = (t) => A * t * t * t * t + B * t * t * t + C2 * t * t + C1 * t + D;
+
+  // stop the arc where it meets the deck
+  const disc = v[1] * v[1] + 2 * g * (p[1] - C.BALL_R);
+  const tMax = disc <= 0 ? 0 : (v[1] + Math.sqrt(disc)) / g;
+  if (!(tMax > 0)) return Math.hypot(rx, ry, rz);
+
+  const N = 96;
+  let bt = 0, bf = Infinity;
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * tMax;
+    const val = f(t);
+    if (val < bf) { bf = val; bt = t; }
   }
-  return Math.sqrt(best);
+
+  // golden-section refine around the grid minimum
+  let lo = Math.max(0, bt - tMax / N);
+  let hi = Math.min(tMax, bt + tMax / N);
+  const phi = (Math.sqrt(5) - 1) / 2;
+  let c = hi - phi * (hi - lo);
+  let d = lo + phi * (hi - lo);
+  let fc = f(c), fd = f(d);
+  for (let k = 0; k < 40; k++) {
+    if (fc < fd) { hi = d; d = c; fd = fc; c = hi - phi * (hi - lo); fc = f(c); }
+    else { lo = c; c = d; fc = fd; d = lo + phi * (hi - lo); fd = f(d); }
+  }
+  return Math.sqrt(Math.max(0, Math.min(bf, f((lo + hi) / 2), f(0), f(tMax))));
 }
 
 function legStep(env, act) {
@@ -261,20 +291,18 @@ function legStep(env, act) {
   }
 }
 
-function shapeReward(env) {
-  const { fly, ball } = env;
-  const h = C.HOOP;
-  if (env.holding) {
-    const rimDist = dist(fly.p[0], fly.p[1], fly.p[2], h.x, h.y, h.z);
-    const rx = h.x - fly.p[0], rz = h.z - fly.p[2];
-    const rl = Math.hypot(rx, rz) || 1;
-    const noseOn = (ax.fx * rx + ax.fz * rz) / rl;   // +1 nose pointed at the rim
-    return 1.2 * (1 - Math.min(1, rimDist / 18)) + 1.2 * noseOn;
+// What the fly is currently trying to close on: the ball while empty-handed,
+// the rim once it has the ball. Shaping pays on the *change* in this distance,
+// so standing still earns nothing and letting the ball go costs nothing either
+// -- the release is paid for separately by the graded shot bonus.
+function objectiveDist(env, carrying) {
+  const f = env.fly.p;
+  if (carrying) {
+    const h = C.HOOP;
+    return dist(f[0], f[1], f[2], h.x, h.y, h.z);
   }
-  const bd = dist(ball.p[0], ball.p[1], ball.p[2], h.x, h.y, h.z);
-  let r = 2.5 * (1 - Math.min(1, bd / 16));
-  if (bd < 14 && ball.p[1] > 0.6) r += 0.5;           // keep the ball alive and in play
-  return r;
+  const b = env.ball.p;
+  return dist(f[0], f[1], f[2], b[0], b[1], b[2]);
 }
 
 export function done(env) {
@@ -288,6 +316,12 @@ export function done(env) {
 export function step(env, act) {
   if (env.cooldown > 0) env.cooldown = Math.max(0, env.cooldown - C.CONTROL_DT);
 
+  // Freeze the objective across the step. Picking the ball up (or letting it
+  // go) swaps the target, and without this the potential would teleport and
+  // pay out a shaping jump the fly did not earn by moving.
+  const carrying = env.holding;
+  const dPrev = objectiveDist(env, carrying);
+
   const prevScored = env.scored;
   legStep(env, act);
   for (let s = 0; s < C.SUBSTEPS; s++) flyStep(env, act, C.DT);
@@ -296,14 +330,19 @@ export function step(env, act) {
   env.t += C.CONTROL_DT;
   env.k++;
 
+  // Potential-based shaping: credit for closing on the objective, taken back
+  // on retreat, plus a small holding stipend so carrying beats dropping the
+  // ball on the deck, minus a time cost so stalling is never free.
+  env.reward += C.POTENTIAL_K * (dPrev - objectiveDist(env, carrying));
+  if (carrying) env.reward += C.HOLD_BONUS;
+  env.reward -= C.TIME_COST;
+
   if (env.justReleased) {
     env.reward += env.shotBonus;
     env.justReleased = false;
     env.shotBonus = 0;
   } else if (!prevScored && env.scored) {
     env.reward += C.SCORE_BONUS;
-  } else {
-    env.reward += shapeReward(env) - 0.02;
   }
   return done(env);
 }

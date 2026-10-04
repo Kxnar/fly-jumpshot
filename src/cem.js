@@ -1,24 +1,27 @@
-// Cross-entropy method (evolution strategies) over the MLP weights.
+// Cross-entropy method (evolution strategies) over a controller's parameters.
 // Gradient-free on purpose: it trains in seconds inside a browser worker and
 // needs no autodiff stack, which is the same practical constraint that shapes
 // connectome-constrained embodied models.
+//
+// The brain supplies initParams and nParams, so one loop trains both the
+// MaleCNS brain and the placeholder MLP.
 
 import * as C from './config.js';
-import { initParams } from './policy.js';
 
 function gauss(rng) {
   const u = Math.max(1e-12, rng());
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
 }
 
-export function makeCEM(rng, opts = {}) {
+export function makeCEM(rng, brain, opts = {}) {
   return {
     rng,
-    nParams: opts.nParams ?? C.PARAMS,
-    mean: initParams(rng),
+    brain,
+    nParams: opts.nParams ?? brain.nParams,
+    mean: brain.initParams(rng),
     best: null,
-    sigma0: opts.sigma0 ?? 0.7,
-    sigma: opts.sigma0 ?? 0.7,
+    sigma0: opts.sigma0 ?? 0.5,
+    sigma: opts.sigma0 ?? 0.5,
     sigmaMin: opts.sigmaMin ?? 0.04,
     sigmaHalfLife: opts.sigmaHalfLife ?? 500,   // iterations for the search width to halve
     pop: opts.pop ?? 48,

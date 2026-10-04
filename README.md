@@ -1,0 +1,234 @@
+# fly-hoops
+
+A simulated fruit fly learns to grab a basketball and shoot it through a hoop.
+The controller's **architecture** is pruned from the **MaleCNS v1.0** male fruit
+fly brain connectome. The skill is trained — nothing in a fly brain encodes
+shooting a basketball, so biology supplies the wiring and search supplies the
+basketball.
+
+```
+senses ──▶ 256 m1 interneurons ──▶ 512 m2 descending neurons ──▶ motor domains
+          (L1, L2, il3LN6…)       (DNp31, DNa08, DNg82…)         (wm fl hl ml ad…)
+   ▲                                                                   │
+   │      weights = real MaleCNS synapse counts, fixed                │
+   │      polarities = real predicted transmitter, fixed              │
+   └──────────────────────── gains + biases only (~1.5k) ──────────────┘
+                              trained by CEM
+```
+
+---
+
+## What is actually MaleCNS, and what is not
+
+This is the part worth being pedantic about.
+
+**From the dataset (CC-BY 4.0, [male-cns.janelia.org](https://male-cns.janelia.org/)):**
+
+| thing | where it comes from |
+|---|---|
+| the three weight matrices (`W_sens_m1`, `W_m1_m2`, `W_m2_motor`) | real synapse counts out of `connectome-weights.feather`, log-compressed |
+| which cell types are in the hidden layers | ranked by actual incoming/outgoing synapse weight |
+| every neuron's polarity | `consensus_nt` from `neurotransmitters.feather` — GABA/glutamate etc. |
+| the actuator→muscle mapping | `wm` (wing muscle) for pitch/yaw/thrust, `fl`/`hl`/`ml` (leg) for grab/push |
+| which of the 11 sensory modalities a relay hears from | measured, from the `class` column |
+
+**Not from the dataset — stated approximations:**
+
+- **Pruning.** 151.9M edges → a 3-layer backbone. Only 26.0M edges have *both*
+  endpoints annotated (MaleCNS annotations cover presynaptic cells well and
+  postsynaptic ones poorly: 91.7% vs 20.2% hit rate), and of those we keep the
+  edges touching the selected 768 types.
+- **Layer count.** The real path is brain → descending → `vnc_intrinsic` →
+  `vnc_motor`. We collapse to brain → descending → motor neuron. Note we
+  deliberately use *descending neurons* and not `vnc_intrinsic` for m2, even
+  though `vnc_intrinsic → vnc_motor` is 155k edges against descending's 17.6k,
+  because the brain projects into the VNC through descending neurons.
+- **Sensory fan-out.** The simulator exposes 26 numbers, not a retina. The
+  mapping of observables onto the 11 MaleCNS modalities (`ROUTING` in
+  `src/brain.js`) is hand-specified. It is the one stage of the input path not
+  taken from data.
+- **Weights are on a per-population basis, not per-synapse.** `h2[j] = Σ_i W[i][j]·h1[i]`
+  ignores how many neurons of type `i` there are, so a weight is "how strongly
+  type i projects onto type j", not "how many synapses".
+- **Sparsification.** m1→m2 is kept at top-32 out-degree per m1 node. At the
+  current pruning that is 4160 of 131072 entries — which is *all* the nonzeros,
+  so nothing is lost yet, but it will bite if the graph gets denser.
+
+**Not in the connectome, and never will be:** the reward, the observation
+encoding, and the trained gains. MaleCNS is a male fly brain; its dimorphic
+circuits are courtship and aggression. Object manipulation is learned on top of
+the architecture.
+
+---
+
+## Results
+
+Measured with `node tools/train.mjs`, pop 48, seed 12345, 60 evaluation
+episodes, 7-second episodes at 20 Hz control.
+
+| controller | trainable | scoring | pickup | shots/ep | wall clock |
+|---|---|---|---|---|---|
+| placeholder MLP (ablation, **not** the connectome) | 773 | **46.7%** | 66.7% | 0.67 | 41 s / 3000 iters |
+| MaleCNS backbone | 1583 | **0.0%** | 0.0% | 0.00 | 65 s / 2000 iters |
+| hand-written scripted policy (upper-bound sanity check) | 0 | 8.0% | 60.0% | 0.60 | instant |
+
+**Read that honestly: the connectome backbone currently does not work, and the
+placeholder MLP beats it.** The reward is not the problem — a scripted policy
+earns 20.6 mean return against the connectome brain's 0.8, so the objective is
+informative and the basket is reachable (full shot bonus available from 4–10 m
+out at pitch ≈0.23 rad, near-max leg power; see `tools/probe_shot.mjs`).
+
+The open question is which architectural constraint is responsible. The leading
+suspects are the 26-observable → 11-scalar input bottleneck and a motor read-out
+with only 10 trainable scalars on the output side. Run
+`node tools/diag_capacity.mjs` for the ablation table.
+
+`--brain mlp` exists so this comparison can be re-run rather than taken on
+trust. It is a control, not the product.
+
+---
+
+## Quickstart
+
+### Linux / macOS
+
+```bash
+# 1. data (~1.1 GB, no auth)
+mkdir -p data
+for f in annotations connectome-weights neurotransmitters; do
+  curl -LO "https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/$f.feather"
+done
+mv *.feather data/
+
+# 2. python for the graph builder only (pyarrow + numpy)
+python3 -m venv .venv
+.venv/bin/pip install pyarrow numpy
+.venv/bin/python tools/build_brain.py        # ~26 s on 16 cores, ~2 GB RAM
+
+# 3. train (pure Node, no deps)
+node tools/train.mjs --iters 3000 --eval 60 --min-succ 0.5
+
+node tools/serve.mjs --port 8080             # then open http://127.0.0.1:8080/
+```
+
+`brain.json` is committed (897 KB, a derived artifact of the CC-BY data), so you
+can skip steps 1–2 entirely and go straight to the browser. `weights.json` is
+*not* committed while the connectome run fails its gate — the page says
+"untrained MaleCNS brain" until you produce a run worth shipping.
+
+### Windows (PowerShell)
+
+```powershell
+# 1. data
+New-Item -ItemType Directory -Force data | Out-Null
+$base = "https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome"
+foreach ($f in "annotations","connectome-weights","neurotransmitters") {
+  curl.exe -L -o "data/$f.feather" "$base/$f.feather"
+}
+
+# 2. graph builder
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pyarrow numpy
+.\.venv\Scripts\python.exe tools\build_brain.py
+
+# 3. train
+node tools\train.mjs --iters 3000 --eval 60 --min-succ 0.5
+
+# 4. view
+node tools\serve.mjs --port 8080
+```
+
+Use PowerShell 7 (`pwsh`) rather than Windows PowerShell 5.1 — the `foreach`
+loop syntax above is the same, but PS 7 handles the paths more predictably.
+`serve.mjs` binds to `127.0.0.1` by default; pass `--host 0.0.0.0` if you want
+to reach it from another machine.
+
+### Does this need the RTX 2080 Super?
+
+No, and using it would not help. Being specific about why, since you offered:
+
+- **The trainer is gradient-free.** CEM is evolution strategies: sample a
+  population, keep the elite, refit. There is no backward pass, so there is
+  nothing for a GPU's tensor cores to accelerate. 3000 iterations take 41 s on
+  one CPU thread.
+- **The bulk of the compute is not the thing being optimised.** The fixed
+  MaleCNS wiring is 131k edges doing the forward-pass work, and it is *identical
+  in every candidate*. Only the ~1.5k gains and biases change. Optimising 1.5k
+  scalars is a CPU-shaped problem.
+- **The one expensive step is the graph build**, which is pyarrow + numpy over
+  the 1.1 GB edge table — memory-bandwidth bound, ~26 s on 16 cores, ~2 GB RAM.
+  A GPU does not help a sort-and-bincount over 151M edges.
+- **What would actually change the results** is more *trainable* parameters or
+  a better observation encoder, not more FLOPS. Both are CPU-side design
+  changes.
+- If you did want a GPU, the honest version of that project is to abandon CEM
+  and backprop through the sparse 131k-edge graph in JAX or PyTorch on CUDA.
+  That is a different (and larger) design, and it is not what this repo does.
+
+So: run it on the 2080 Super's host CPU, ignore the GPU. If you want the box
+busy, run several seeds in parallel — `--seed 1`, `--seed 2`, … each takes about
+40 s and gives you a much better read on run-to-run variance than one long run.
+
+---
+
+## Layout
+
+```
+src/config.js    world + controller constants (single source of truth)
+src/sim.js       flight dynamics, ball physics, scoring, reward
+src/brain.js     the connectome-constrained forward pass (no I/O)
+src/factory.js   picks brain: connectome or MLP ablation
+src/cem.js       cross-entropy-method trainer (brain-agnostic)
+src/policy.js    the placeholder MLP, kept only as an ablation control
+web/             browser app: renderer, keyboard control, CEM worker
+tools/build_brain.py    MaleCNS -> pruned visuomotor graph -> brain.json
+tools/train.mjs         headless training + pass/fail gate
+tools/probe_shot.mjs    is the basket reachable? scripted policy + shot geometry
+tools/diag_capacity.mjs ablations for why the backbone underperforms
+tools/diagnose.py       connectome structure probes (pyarrow)
+tools/serve.mjs         static server for the page
+tools/brainfile.mjs     node-only brain.json loader
+data/                   MaleCNS feather files (gitignored, ~1.1 GB)
+```
+
+`src/` does no I/O, so the browser can import it directly. Node-only filesystem
+access lives in `tools/`.
+
+---
+
+## Bugs found along the way
+
+Worth recording, because several were silent.
+
+- **`shotMiss` minimized the wrong polynomial.** The squared distance to the
+  rim along the ballistic arc has a linear term `2(r·v)t`. The original code
+  folded it into the `t²` coefficient, so it was minimizing something that was
+  not the distance to the rim. When the malformed quartic had no positive
+  stationary point it silently returned the `t = 0` value — i.e. "your miss
+  equals how far you are from the basket right now", which is a constant rather
+  than a grading of the release. Fixing this moved the MLP from 5% to 46.7%
+  scoring on its own.
+- **`bodyId` is not dense.** It runs 10001 to 1,571,825,087. Allocating a dense
+  lookup over the raw id space needs ~6 GB *per column*; the original builder
+  OOM-killed itself on a 14 GB box.
+- **`consensus_nt` is `'unclear'` for 91% of bodies.** Scoring that as
+  "not excitatory" marked unknown cells as inhibitory.
+- **Clipping `searchsorted` output before the range test.** Makes the test
+  vacuously true, so out-of-range ids silently aliased onto the last neuron.
+- **Wrong endpoint in three of the four edge masks**, which is why the sensory
+  layer and the motor read-out both came back empty.
+- **Subclass columns indexed by position instead of by name**, so the motor
+  read-out picked the wrong 8 of 50 columns and reported "no motor signal".
+
+---
+
+## Citation
+
+MaleCNS v1.0 is **CC-BY 4.0**. Please cite:
+
+> Berg, S. et al. *A complete male fruit fly connectome.* **Cell** 189(18),
+> 5504–5526 (2026). bioRxiv 2025.10.09.680999.
+> Data: <https://male-cns.janelia.org/>
+
+`brain.json` in this repo is a derived, pruned artifact of that data and is
+covered by the same CC-BY 4.0 licence.

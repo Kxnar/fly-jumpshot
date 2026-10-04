@@ -1,9 +1,11 @@
-// Headless training: proves the policy actually learns to put the ball through
-// the hoop, and writes the winner to weights.json for the browser to load.
+// Headless training: proves the controller actually learns to put the ball
+// through the hoop, and writes the winner to weights.json for the browser.
 //
-//   node tools/train.mjs --iters 600 --pop 48
+//   node tools/train.mjs                       # MaleCNS brain (default)
+//   node tools/train.mjs --brain mlp           # placeholder-MLP ablation
+//   node tools/train.mjs --iters 2000 --eval 60 --min-succ 0.5
 //
-// Exit code 0 only if the final policy scores above --min-succ.
+// Exit code 0 only if the final controller scores above --min-succ.
 
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,21 +14,35 @@ import { dirname, join } from 'node:path';
 import * as C from '../src/config.js';
 import { makeEnv, makeRng, runEpisode } from '../src/sim.js';
 import { makeCEM, trainIteration, bestParams } from '../src/cem.js';
-import { bindParams } from '../src/policy.js';
+import { makeBrain } from '../src/factory.js';
+import { loadBrainJSON } from './brainfile.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 function arg(name, dflt) {
   const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 && process.argv[i + 1] ? Number(process.argv[i + 1]) : dflt;
+  if (i < 0) return dflt;
+  const v = process.argv[i + 1];
+  return v === undefined || v.startsWith('--') ? true : (isNaN(Number(v)) ? v : Number(v));
 }
 
+const kind = arg('brain', 'cns');
 const iters = arg('iters', 600);
 const pop = arg('pop', 48);
 const evalEpisodes = arg('eval', 60);
 const evalEvery = arg('eval-every', 25);
 const minSucc = arg('min-succ', 0.5);
 const seed = arg('seed', 12345);
+const sigma0 = arg('sigma0', undefined);
+
+const brainJson = kind === 'cns' ? loadBrainJSON() : null;
+const brain = makeBrain(kind, brainJson);
+
+console.log(`brain: ${brain.name}`);
+console.log(`       ${brain.summary()}`);
+for (const w of brain.warnings) console.warn(`       WARNING: ${w}`);
+console.log(`controller params=${brain.nParams}  obs=${C.OBS} act=${C.ACT} ` +
+            `pop=${pop} episodes=${C.EPISODE_STEPS} @ ${C.CONTROL_HZ} Hz\n`);
 
 const rng = makeRng(seed);
 const envs = Array.from({ length: pop }, () => makeEnv(makeRng(0)));
@@ -35,7 +51,7 @@ const envs = Array.from({ length: pop }, () => makeEnv(makeRng(0)));
 // comparison between candidates stays paired.
 const epRngs = envs.map(() => makeRng(0));
 function evaluate(params, n = 1) {
-  const fn = bindParams(params);
+  const fn = brain.bindParams(params);
   let reward = 0;
   let scored = false;
   for (let e = 0; e < n; e++) {
@@ -46,12 +62,12 @@ function evaluate(params, n = 1) {
   return { reward: reward / n, scored };
 }
 
-const cem = makeCEM(rng, { pop });
+const cem = makeCEM(rng, brain, sigma0 ? { pop, sigma0 } : { pop });
 const evalEnv = makeEnv(makeRng(999));
 const evalRng = makeRng(4242);
 
 function measure(params) {
-  const fn = bindParams(params);
+  const fn = brain.bindParams(params);
   let succ = 0, pickup = 0, shots = 0;
   for (let e = 0; e < evalEpisodes; e++) {
     const r = runEpisode(evalEnv, fn, evalRng);
@@ -59,17 +75,12 @@ function measure(params) {
     if (r.pickup) pickup++;
     shots += r.shots;
   }
-  return {
-    succ: succ / evalEpisodes,
-    pickup: pickup / evalEpisodes,
-    shots: shots / evalEpisodes,
-  };
+  return { succ: succ / evalEpisodes, pickup: pickup / evalEpisodes, shots: shots / evalEpisodes };
 }
 
 const t0 = Date.now();
 let last = measure(cem.mean);
-console.log(`params=${C.PARAMS} obs=${C.OBS} act=${C.ACT} hid=${C.HID} pop=${pop} episodes=${C.EPISODE_STEPS} @ ${C.CONTROL_HZ} Hz`);
-console.log(`iter 0  mean-elite=${cem.lastMeanReward.toFixed(2)}  eval succ=${(last.succ * 100).toFixed(0)}% pickup=${(last.pickup * 100).toFixed(0)}% shots/ep=${last.shots.toFixed(2)}`);
+console.log(`iter 0  eval succ=${(last.succ * 100).toFixed(0)}% pickup=${(last.pickup * 100).toFixed(0)}% shots/ep=${last.shots.toFixed(2)}`);
 
 for (let i = 1; i <= iters; i++) {
   trainIteration(cem, evaluate);
@@ -87,9 +98,19 @@ for (let i = 1; i <= iters; i++) {
 const champ = Float64Array.from(bestParams(cem));
 const final = measure(champ);
 console.log(`\nchampion: succ=${(final.succ * 100).toFixed(1)}% pickup=${(final.pickup * 100).toFixed(1)}% shots/ep=${final.shots.toFixed(2)} over ${evalEpisodes} episodes`);
-
-const out = join(HERE, '..', 'weights.json');
-writeFileSync(out, JSON.stringify({ params: Array.from(champ), successRate: final.succ, pickupRate: final.pickup, iters, seed, obs: C.OBS, act: C.ACT, hid: C.HID }));
+const out = arg('out', join(HERE, '..', 'weights.json'));
+writeFileSync(out, JSON.stringify({
+  kind,
+  brainName: brain.name,
+  brainSummary: brain.summary(),
+  nParams: brain.nParams,
+  params: Array.from(champ),
+  successRate: final.succ,
+  pickupRate: final.pickup,
+  shotsPerEpisode: final.shots,
+  iters, seed, obs: C.OBS, act: C.ACT,
+  ...(kind === 'cns' ? { hid: brain.brain.k1, k2: brain.brain.k2 } : { hid: C.HID }),
+}));
 console.log(`wrote ${out}`);
 
 if (final.succ < minSucc) {
