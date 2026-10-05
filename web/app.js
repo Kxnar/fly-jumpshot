@@ -17,9 +17,12 @@ const ctx = canvas.getContext('2d');
 
 const S = {
   mode: 'brain',              // brain | fly | train
+  kind: 'cns',                // cns = MaleCNS backbone, mlp = placeholder MLP control
   camMode: 0,                 // 0 chase, 1 sideline
   env: null,
   raw: null,                  // parsed brain.json, kept for the worker
+  weights: {},                // kind -> parsed weights file, or null
+  ctlNote: '',                // why the selected weights were (or were not) loaded
   brain: null,
   params: null,
   trained: null,
@@ -28,11 +31,41 @@ const S = {
   spin: 0, flash: 0, trim: 0,
   hist: [],
   worker: null,
+  workerKind: null,
+};
+
+// The MLP is a CONTROL, not the connectome: it is kept so the numbers can be
+// compared, and the UI never lets the two be mistaken for each other.
+const CONTROLLERS = {
+  cns: {
+    kind: 'cns', btn: 'cCns', file: './weights.json',
+    title: 'MaleCNS connectome backbone',
+    tag: 'MaleCNS v1.0',
+    tail: 'connectome backbone. Nothing in a fly connectome encodes shooting.',
+  },
+  mlp: {
+    kind: 'mlp', btn: 'cMlp', file: './weights-mlp-control.json',
+    title: 'placeholder MLP control (NOT the connectome)',
+    tag: 'placeholder MLP control',
+    tail: 'that actually scores, but it is NOT a connectome.',
+  },
 };
 
 const MODES = [['mBrain', 'brain'], ['mFly', 'fly'], ['mTrain', 'train']];
 // Debug handle: lets the console (and automated checks) read live sim state.
 window.__fly = S;
+
+// Fetch JSON, or null when the file is not there. Never throws for a weights
+// file: a missing run must degrade into a message, not a dead page.
+async function fetchJSON(path) {
+  try {
+    const r = await fetch(path);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
+}
 
 // --- boot --------------------------------------------------------------------
 
@@ -40,46 +73,126 @@ async function boot() {
   resize();
   addEventListener('resize', resize);
 
-  let raw, weights;
-  try {
-    [raw, weights] = await Promise.all([
-      fetch('./brain.json').then((r) => {
+  // brain.json is what the connectome arm needs; without it that arm is
+  // disabled rather than the page dying. Both weights files are optional and
+  // degrade into a HUD message.
+  const [raw, cnsW, mlpW] = await Promise.all([
+    fetch('./brain.json')
+      .then((r) => {
         if (!r.ok) throw new Error(`brain.json: HTTP ${r.status}`);
         return r.json();
-      }),
-      fetch('./weights.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ]);
-  } catch (e) {
-    $('banner').innerHTML =
-      `<div><b>could not load brain.json</b><br><br>${e.message}<br><br>` +
-      `Build it first:<br><code>.venv/bin/python tools/build_brain.py</code><br><br>` +
-      `then serve over HTTP (ES modules need a real origin):<br>` +
-      `<code>node tools/serve.mjs</code></div>`;
-    return;
-  }
+      })
+      .catch((e) => e),
+    fetchJSON('./weights.json'),
+    fetchJSON('./weights-mlp-control.json'),
+  ]);
 
-  S.raw = raw;
-  S.brain = makeBrain('cns', raw);
-  S.params = S.brain.initParams(makeRng(1));
-  S.brain.attachTap();
-
-  if (weights && Array.isArray(weights.params) && weights.params.length === S.brain.nParams) {
-    S.params = Float64Array.from(weights.params);
-    S.trained = weights;
-  }
-
+  S.raw = raw instanceof Error ? null : raw;
+  S.weights.cns = S.raw ? cnsW : null;
+  S.weights.mlp = mlpW;
   S.env = makeEnv(makeRng(20260904));
 
-  $('banner').classList.add('hide');
-  $('hudTitle').textContent = S.trained ? 'trained MaleCNS brain' : 'untrained MaleCNS brain';
-  $('hudSub').textContent = S.trained
-    ? `${(S.trained.successRate * 100).toFixed(0)}% scoring on its training eval`
-    : 'no weights.json found - run tools/train.mjs';
-  $('brainInfo').innerHTML = S.brain.summary().split(' | ').join('<br>') +
-    (S.trained ? `<br><span class="ok">weights.json: ${(S.trained.successRate * 100).toFixed(1)}% scoring</span>` : '');
+  if (!S.raw) {
+    $('banner').innerHTML =
+      `<div><b>could not load brain.json</b><br><br>${raw.message}<br><br>` +
+      `Build it first:<br><code>.venv/bin/python tools/build_brain.py</code><br><br>` +
+      `then serve over HTTP (ES modules need a real origin):<br>` +
+      `<code>node tools/serve.mjs</code><br><br>` +
+      `The connectome arm is disabled until it exists; the MLP control still runs.</div>`;
+    $('cCns').disabled = true;
+    $('cCns').title = 'brain.json did not load, so the connectome backbone is unavailable';
+  }
 
+  if (S.raw) $('banner').classList.add('hide');
   wireUI();
+  selectController(S.raw ? 'cns' : 'mlp');
   requestAnimationFrame(frame);
+}
+
+// --- controller selection ----------------------------------------------------
+
+// Swap the brain, its parameter vector and its weights, then start a clean
+// episode. No reload: the sim, the camera and the mode all keep running.
+function selectController(kind) {
+  const c = CONTROLLERS[kind];
+  if (!c) return;
+  if (kind === 'cns' && !S.raw) return;   // the connectome arm needs brain.json
+  S.kind = kind;
+
+  S.brain = makeBrain(kind, kind === 'cns' ? S.raw : null);
+  if (S.brain.attachTap) S.brain.attachTap();
+  S.params = S.brain.initParams(makeRng(1));
+
+  const w = S.weights[kind];
+  if (!w || !Array.isArray(w.params)) {
+    S.trained = null;
+    S.ctlNote = `no weights for this controller (${c.file} not loaded) - flying random initial gains.`;
+  } else if (w.params.length !== S.brain.nParams) {
+    S.trained = null;
+    S.ctlNote = `weight mismatch: ${c.file} holds ${w.params.length} params, ` +
+      `${c.title} expects ${S.brain.nParams}. Not loaded - flying random initial gains.`;
+  } else {
+    S.params = Float64Array.from(w.params);
+    S.trained = w;
+    const rate = w.successRate || 0;
+    S.ctlNote = rate > 0
+      ? `${c.file}: ${(rate * 100).toFixed(1)}% scoring on its training eval.`
+      : `${c.file}: trained to ${(rate * 100).toFixed(1)}% scoring - this run failed to learn. ` +
+        `Loaded, but the fly does not shoot.`;
+  }
+
+  // A worker belongs to one controller's parameter space; a switch invalidates it.
+  if (S.worker) {
+    S.worker.terminate();
+    S.worker = null;
+    S.workerKind = null;
+    $('bGo').disabled = false;
+    $('bStop').disabled = true;
+    $('bApply').disabled = true;
+    $('tIter').textContent = '0';
+    $('tMean').textContent = '-';
+    $('tSigma').textContent = '-';
+    $('tSucc').textContent = '-';
+  }
+
+  doReset();
+  paintController();
+  if (S.mode === 'train') startWorker();
+}
+
+function paintController() {
+  const c = CONTROLLERS[S.kind];
+  for (const k of Object.keys(CONTROLLERS)) {
+    $(CONTROLLERS[k].btn).setAttribute('aria-pressed', String(k === S.kind));
+  }
+
+  $('srcTag').textContent = c.tag;
+  $('srcTail').textContent = c.tail;
+  $('hudTitle').textContent = c.title;
+
+  const rate = S.trained ? S.trained.successRate || 0 : null;
+  $('hudSub').textContent = rate === null
+    ? 'no usable weights - random initial gains'
+    : `${(rate * 100).toFixed(1)}% scoring on its training eval` +
+      (rate > 0 ? '' : ' - this run failed to learn');
+
+  const trainedLine = S.trained
+    ? `<br><span class="${S.trained.successRate ? 'ok' : 'bad'}">` +
+      `${(S.trained.successRate * 100).toFixed(1)}% scoring` +
+      `${S.trained.pickupRate != null ? `, ${(S.trained.pickupRate * 100).toFixed(0)}% pickup` : ''}</span>`
+    : '';
+  $('brainInfo').innerHTML = S.brain.summary().split(' | ').join('<br>') + trainedLine +
+    (S.kind === 'mlp'
+      ? '<br><span class="warn">CONTROL, not a connectome: this MLP has no neurons, ' +
+        'no MaleCNS wiring and no provenance.</span>'
+      : '');
+
+  $('ctlInfo').innerHTML = `<b>${c.title}</b><br>` +
+    `<span class="${S.trained ? (S.trained.successRate ? 'ok' : 'bad') : 'warn'}">${S.ctlNote}</span>`;
+
+  $('lChart').textContent = S.kind === 'cns'
+    ? 'm1 relay activity (mean |h|)'
+    : 'no neuron tap: the MLP control has no neurons to tap';
 }
 
 // --- loop --------------------------------------------------------------------
@@ -208,7 +321,12 @@ function drawChart() {
   const g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
   const tap = S.brain.brain && S.brain.brain.tap;
-  if (!tap) return;
+  if (!tap) {
+    g.fillStyle = 'rgba(148,163,184,0.9)';
+    g.font = '10px ui-monospace, monospace';
+    g.fillText('no neuron tap - the MLP control has no neurons', 6, c.height / 2);
+    return;
+  }
 
   // mean |activation| per m1 node, folded into 60 buckets
   const B = 60;
@@ -267,6 +385,13 @@ function setMode(m) {
 
 function wireUI() {
   for (const [id, key] of MODES) $(id).onclick = () => setMode(key);
+  for (const k of Object.keys(CONTROLLERS)) {
+    $(CONTROLLERS[k].btn).onclick = () => {
+      if (k === S.kind) return;
+      selectController(k);
+      toast(k === 'mlp' ? 'MLP CONTROL (not the connectome)' : 'MaleCNS connectome backbone');
+    };
+  }
   $('bReset').onclick = doReset;
   $('bCam').onclick = () => {
     S.camMode = 1 - S.camMode;
@@ -295,9 +420,11 @@ function startWorker() {
   S.worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === 'ready') {
-      $('trainInfo').textContent =
-        `${m.nParams} trainable scalars, pop ${m.pop}. No GPU: CEM is gradient-free ` +
-        `and the MaleCNS wiring is identical in every candidate.`;
+      $('trainInfo').textContent = S.kind === 'mlp'
+        ? `${m.nParams} trainable scalars on the placeholder MLP control (NOT the ` +
+          `connectome), pop ${m.pop}. No GPU: CEM is gradient-free.`
+        : `${m.nParams} trainable scalars, pop ${m.pop}. No GPU: CEM is gradient-free ` +
+          `and the MaleCNS wiring is identical in every candidate.`;
     } else if (m.type === 'progress') {
       $('tIter').textContent = `${m.runIter}/${m.max} (total ${m.iter})`;
       $('tMean').textContent = m.mean.toFixed(2);
@@ -326,48 +453,72 @@ function startWorker() {
     $('bStop').disabled = true;
     $('trainInfo').textContent = `worker crashed: ${e.message || 'see console'}`;
   };
-  $('trainInfo').textContent = 'compiling brain.json...';
-  S.worker.postMessage({ type: 'init', kind: 'cns', json: S.raw, pop: 32, seed: 7 });
+  const isCns = S.kind === 'cns';
+  $('trainInfo').textContent = isCns ? 'compiling brain.json...' : 'building the MLP...';
+  S.workerKind = S.kind;
+  S.worker.postMessage({
+    type: 'init', kind: S.kind,
+    json: isCns ? S.raw : null,
+    pop: isCns ? 32 : 48, seed: 7,
+  });
 }
 
 // --- provenance report -------------------------------------------------------
 
 function downloadReport() {
-  const b = S.brain.brain;
-  const tap = b.tap;
+  const b = S.brain.brain;          // undefined for the MLP control: no neurons exist
+  const tap = b && b.tap;
   const meanAbs = (a) => Array.from(a).reduce((s, v) => s + Math.abs(v), 0) / (a.length || 1);
+  const c = CONTROLLERS[S.kind];
 
   const rep = {
     generated: new Date().toISOString(),
-    provenance: {
+    controller: {
+      kind: S.kind,
+      name: S.brain.name,
+      isConnectome: S.kind === 'cns',
+      weightsFile: c.file,
+      nParams: S.brain.nParams,
+      weightStatus: S.ctlNote,
+      note: S.kind === 'cns'
+        ? 'MaleCNS v1.0 wiring, pruned to a visuomotor backbone.'
+        : 'CONTROL, NOT A CONNECTOME: the placeholder MLP has no neurons, no '
+          + 'MaleCNS wiring and no provenance. It exists so the connectome arm '
+          + 'has something to be compared against.',
+    },
+    trainedWeights: S.trained,
+    session: {
+      controller: S.kind, mode: S.mode, episodes: S.ep, scored: S.scored,
+      shots: S.shots, successRate: S.ep ? S.scored / S.ep : 0,
+    },
+  };
+
+  // Connectome provenance only exists for the connectome arm.
+  if (b) {
+    rep.provenance = {
       dataset: 'MaleCNS v1.0',
       paper: 'Berg et al., Cell 189(18):5504-5526, 2026',
       site: 'https://male-cns.janelia.org/',
       license: 'CC-BY 4.0',
       ...b.meta,
-    },
-    approximation: 'The 151.9M-edge connectome is pruned to a 3-layer ' +
+    };
+    rep.approximation = 'The 151.9M-edge connectome is pruned to a 3-layer ' +
       'senses -> m1 -> m2 -> motor-domain backbone. Every weight is a real ' +
       'MaleCNS synapse count; only gains and biases are trained. ' +
-      'Nothing in a fly connectome encodes shooting a basketball.',
-    pruning: {
+      'Nothing in a fly connectome encodes shooting a basketball.';
+    rep.pruning = {
       ...b.prune,
       m1: { count: b.k1, excitatory: Array.from(b.sign1).filter((s) => s > 0).length },
       m2: { count: b.k2, excitatory: Array.from(b.sign2).filter((s) => s > 0).length },
-    },
-    actuatorDrivers: b.acts.map((a) => ({
+    };
+    rep.actuatorDrivers = b.acts.map((a) => ({
       name: a.name, motorDomains: a.domains, driverCellTypes: a.js.length,
-    })),
-    sensoryChannels: b.channels,
-    classToChannel: b.rawClassToChannel || null,
-    sampleCellTypes: { m1: b.m1Names.slice(0, 12), m2: b.m2Names.slice(0, 12) },
-    trainedWeights: S.trained,
-    session: {
-      mode: S.mode, episodes: S.ep, scored: S.scored, shots: S.shots,
-      successRate: S.ep ? S.scored / S.ep : 0,
-    },
-    liveActivation: tap ? { meanAbsM1: meanAbs(tap.h1), meanAbsM2: meanAbs(tap.h2) } : null,
-  };
+    }));
+    rep.sensoryChannels = b.channels;
+    rep.classToChannel = b.rawClassToChannel || null;
+    rep.sampleCellTypes = { m1: b.m1Names.slice(0, 12), m2: b.m2Names.slice(0, 12) };
+    rep.liveActivation = tap ? { meanAbsM1: meanAbs(tap.h1), meanAbsM2: meanAbs(tap.h2) } : null;
+  }
 
   const blob = new Blob([JSON.stringify(rep, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');

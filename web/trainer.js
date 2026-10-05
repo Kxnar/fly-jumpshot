@@ -1,9 +1,14 @@
 // In-browser CEM trainer. Module worker so the render loop keeps its frame
 // rate while this runs.
 //
-// Nothing here touches a GPU: CEM is gradient-free, and the connectome brain
-// has ~1.5k trainable scalars. The fixed MaleCNS wiring (256 x 512 sparse) is
-// the bulk of the FLOPs and is the same in every candidate.
+// It trains whichever controller the page has selected (the MaleCNS backbone
+// or the placeholder MLP control) - `init` carries the kind, and everything
+// below goes through that brain's initParams/bindParams, so the parameter
+// space follows the selection.
+//
+// Nothing here touches a GPU: CEM is gradient-free. The fixed MaleCNS wiring
+// (256 x 512 sparse) is the bulk of the FLOPs and is the same in every
+// candidate.
 
 import * as C from '../src/config.js';
 import { makeEnv, makeRng, runEpisode } from '../src/sim.js';

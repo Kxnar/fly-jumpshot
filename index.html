@@ -98,8 +98,17 @@
 
 <aside>
   <h1>fly-hoops
-    <small>A <span id="srcTag">MaleCNS v1.0</span> connectome, trained to shoot a basketball.</small>
+    <small><span id="srcTag">MaleCNS v1.0</span> <span id="srcTail">connectome backbone. Nothing in a fly connectome encodes shooting.</span></small>
   </h1>
+
+  <fieldset>
+    <legend>controller</legend>
+    <div class="row">
+      <button id="cCns" aria-pressed="true" title="MaleCNS v1.0 visuomotor backbone">connectome backbone</button>
+      <button id="cMlp" aria-pressed="false" title="Placeholder MLP control - NOT a connectome">MLP control</button>
+    </div>
+    <div class="note" id="ctlInfo" style="margin-top:6px">-</div>
+  </fieldset>
 
   <fieldset>
     <legend>mode</legend>
@@ -128,9 +137,9 @@
   </fieldset>
 
   <fieldset id="cnsBox">
-    <legend>connectome</legend>
+    <legend>controller detail</legend>
     <div class="kv note" id="brainInfo">-</div>
-    <label>m1 relay activity (mean |h|)</label>
+    <label id="lChart">m1 relay activity (mean |h|)</label>
     <canvas id="chart" width="300" height="54"></canvas>
     <div class="row" style="margin-top:8px">
       <button id="bReport">download report</button>
