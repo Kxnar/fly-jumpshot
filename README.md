@@ -182,9 +182,9 @@ node tools/serve.mjs --port 8080             # then open http://127.0.0.1:8080/
 ```
 
 `brain.json` is committed (897 KB, a derived artifact of the CC-BY data), so you
-can skip steps 1–2 entirely and go straight to the browser. `weights.json` is
-*not* committed while the connectome run fails its gate — the page says
-"untrained MaleCNS brain" until you produce a run worth shipping.
+can skip steps 1–2 and go straight to the browser. `weights.json` is *not*
+committed while the connectome run fails its gate — the page reports the
+connectome arm as failed rather than claiming success.
 
 ### Windows (PowerShell)
 
@@ -241,6 +241,33 @@ busy, run several seeds in parallel — `--seed 1`, `--seed 2`, … each takes a
 
 ---
 
+## Browser
+
+```bash
+node tools/serve.mjs --port 8080     # then open http://127.0.0.1:8080/
+```
+
+ES modules need a real origin, so opening `index.html` from the filesystem will
+not work.
+
+- **watch brain** — the selected controller plays itself, chase or sideline camera
+- **fly it** — you drive it: `W`/`S` pitch, `A`/`D` yaw, `Space` hold/release the
+  legs, `Q`/`E` leg push power, `Shift`/`Ctrl` thrust, `R` reset
+- **train here** — CEM in a module worker, weights streaming in live so you can
+  watch a run improve while it happens
+
+The **controller** selector switches between the MaleCNS backbone and the
+placeholder-MLP control without a reload. The control is labelled as a control
+everywhere it appears, including in the downloadable provenance report, where it
+emits `CONTROL, NOT A CONNECTOME` in place of the MaleCNS provenance block. Since
+the backbone does not currently learn, this is the only arm that shows a basket
+going in — measured live at ~32% of episodes over a 90-second window, against
+46.7% over the 140 episodes `train.mjs` evaluates.
+
+`window.__fly` exposes the live sim state from the browser console.
+
+---
+
 ## Layout
 
 ```
@@ -258,7 +285,10 @@ tools/diag_capacity.mjs ablations for why the backbone underperforms
 tools/diagnose.py       connectome structure probes (pyarrow)
 tools/serve.mjs         static server for the page
 tools/brainfile.mjs     node-only brain.json loader
-data/                   MaleCNS feather files (gitignored, ~1.1 GB)
+brain.json                the pruned MaleCNS backbone (derived, committed)
+weights-mlp-control.json  MLP control weights, so the page can show a score
+docs/                     screenshots of the page
+data/                     MaleCNS feather files (gitignored, ~1.1 GB)
 ```
 
 `src/` does no I/O, so the browser can import it directly. Node-only filesystem
