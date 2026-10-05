@@ -367,13 +367,18 @@ Worth recording, because several were silent.
 
 ---
 
-## Citation
+## Licence
 
-MaleCNS v1.0 is **CC-BY 4.0**. Please cite:
+The **code** is MIT — see [LICENSE](LICENSE).
+
+`brain.json` is a derived, pruned artifact of the MaleCNS v1.0 connectome and is
+**not** covered by the MIT licence. It stays under the source dataset's terms,
+**CC-BY 4.0**. Please cite:
 
 > Berg, S. et al. *A complete male fruit fly connectome.* **Cell** 189(18),
 > 5504–5526 (2026). bioRxiv 2025.10.09.680999.
 > Data: <https://male-cns.janelia.org/>
 
-`brain.json` in this repo is a derived, pruned artifact of that data and is
-covered by the same CC-BY 4.0 licence.
+The same applies to anything else here mechanically derived from
+`data/*.feather`. The trained parameter vectors (`weights.json`,
+`weights-mlp-control.json`) contain no MaleCNS data and sit under MIT.
