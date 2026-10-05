@@ -34,6 +34,7 @@ const evalEvery = arg('eval-every', 25);
 const minSucc = arg('min-succ', 0.5);
 const seed = arg('seed', 12345);
 const sigma0 = arg('sigma0', undefined);
+const halfLife = arg('half-life', undefined);
 
 const brainJson = kind === 'cns' ? loadBrainJSON() : null;
 const brain = makeBrain(kind, brainJson);
@@ -47,8 +48,17 @@ console.log(`controller params=${brain.nParams}  obs=${C.OBS} act=${C.ACT} ` +
 const rng = makeRng(seed);
 const envs = Array.from({ length: pop }, () => makeEnv(makeRng(0)));
 
-// Episode RNG per population slot, so every iteration sees fresh starts but the
-// comparison between candidates stays paired.
+// NOTE: this comment used to claim candidates were evaluated against a paired
+// episode stream. They are not. trainIteration always calls evaluate with
+// n = 1, so the loop below only ever touches slot 0: every candidate in a
+// generation runs on the same env, taking the next episode from one advancing
+// RNG. Each candidate still sees a different start, so it is a valid estimate,
+// just a noisy and unpaired one.
+//
+// True per-slot pairing was tried (tools/diag_capacity.mjs). It raised MLP
+// pickup to 98% but dropped its scoring to 0% at 6.2 shots/ep -- it farms the
+// shaping reward instead of learning to shoot -- so the accidental behaviour is
+// the better one and is left alone deliberately, not by accident.
 const epRngs = envs.map(() => makeRng(0));
 function evaluate(params, n = 1) {
   const fn = brain.bindParams(params);
@@ -62,7 +72,10 @@ function evaluate(params, n = 1) {
   return { reward: reward / n, scored };
 }
 
-const cem = makeCEM(rng, brain, sigma0 ? { pop, sigma0 } : { pop });
+const cemOpts = { pop };
+if (sigma0 !== undefined) cemOpts.sigma0 = sigma0;
+if (halfLife !== undefined) cemOpts.sigmaHalfLife = halfLife;
+const cem = makeCEM(rng, brain, cemOpts);
 const evalEnv = makeEnv(makeRng(999));
 const evalRng = makeRng(4242);
 

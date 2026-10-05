@@ -6,29 +6,37 @@
 //   senses -> m1 (sensory-fed interneurons) -> m2 (descending/efferent types)
 //          -> motor domains (vnc_motor subclass)
 //
-// Every weight on those three links is a real MaleCNS synapse count, and every
-// node's polarity comes from its cell type's predicted transmitter. The only
-// trained quantities are gains and biases -- the wiring is fixed data.
+// The hidden-layer wiring is real MaleCNS synapse data and is never trained.
+// Three constraints carry the biology forward into the read-out:
+//
+//   * every neuron has a fixed polarity, from its cell type's predicted
+//     transmitter (GABA/glutamate), so inhibitory cells invert;
+//   * an actuator may only be driven by m2 types that innervate that actuator's
+//     muscle domain in the real connectome -- the wm population is split into
+//     three disjoint blocks so pitch, yaw and thrust can differ;
+//   * the read-out weights start at the MaleCNS synapse weights and are
+//     learned from there.
 //
 // What is NOT in the connectome: this task. No pruning of MaleCNS contains a
-// "shoot" circuit, so the gains are what CEM searches for.
+// "shoot" circuit, so the gains and read-out are what CEM searches for.
 //
-// This module does no I/O. tools/*.mjs read brain.json with fs and call
-// compileBrain(); the browser fetches it and calls the same function.
+// This module does no I/O. tools/*.mjs read brain.json with fs; the browser
+// fetches it. Both then call compileBrain().
 
 import * as C from './config.js';
 
-// m1 -> m2 is 256 x 512 dense, but only each m1 node's strongest EDGE_K targets
-// are kept. That is a stated approximation, and a ~20x forward-pass speedup on
+// m1 -> m2 is 256 x 512 dense, but each m1 node keeps only its strongest
+// EDGE_K targets. A stated approximation, and a ~20x forward-pass speedup on
 // top of the pruning already done in build_brain.py.
 export const EDGE_K = 32;
 
 // Which MaleCNS sensory modality each simulator observable arrives on. A real
 // fly reads the same physical quantity through several organs -- haltere and
 // wing hinge both report airspeed -- so an observable may fan out to more than
-// one channel. This fan-out is hand-specified: it is the one stage of the
-// input path not taken from the dataset, because the simulator exposes 26
-// numbers rather than a retina.
+// one modality. This is the one stage of the input path not taken from the
+// dataset: the simulator exposes 26 numbers, not a retina.
+//
+// The routing decides which MaleCNS weight column each observable inherits.
 const ROUTING = {
   visual: [0, 1, 2, 3, 8, 9, 10, 14, 15, 23, 24, 25],
   olfactory: [11, 12, 13],
@@ -44,10 +52,7 @@ const ROUTING = {
 };
 
 // The sim has 5 actuators; MaleCNS has muscle domains. Wing muscles give three,
-// legs give two. The wm driver population is split into three disjoint blocks
-// (excitatory first, then by descending MaleCNS wm drive) so pitch, yaw and
-// thrust can differ without inventing a fourth domain the fly does not have.
-// Output order matches C.ACT: pitch, yaw, thrust, grab, push.
+// legs give two. Output order matches C.ACT: pitch, yaw, thrust, grab, push.
 const ACTUATORS = [
   { name: 'pitch',  domains: ['wm'], block: 0 },
   { name: 'yaw',    domains: ['wm'], block: 1 },
@@ -72,13 +77,13 @@ function gauss(rng) {
 
 export function compileBrain(raw) {
   const channels = raw.channels;
-  const nChan = channels.length;
+  const nMod = channels.length;
   const k1 = raw.W_sens_m1.shape[0];
   const k2 = raw.W_m1_m2.shape[1];   // W_m1_m2 is [k1, k2], row-major
   const domains = raw.motorDomains;
   const nDom = raw.W_m2_motor.shape[1];
 
-  if (raw.W_sens_m1.shape[1] !== nChan) throw new Error('brain.json: W_sens_m1 width != channels');
+  if (raw.W_sens_m1.shape[1] !== nMod) throw new Error('brain.json: W_sens_m1 width != channels');
   if (raw.W_m1_m2.shape[0] !== k1) throw new Error('brain.json: W_m1_m2 height != k1');
   if (raw.W_m2_motor.shape[0] !== k2) throw new Error('brain.json: W_m2_motor height != k2');
   if (raw.W_m2_motor.shape[1] !== domains.length) throw new Error('brain.json: W_m2_motor width != motorDomains');
@@ -86,14 +91,36 @@ export function compileBrain(raw) {
   const domCol = new Map(domains.map((d, i) => [d, i]));
   const warnings = [];
 
-  // --- observation -> sensory channel routing --------------------------------
-  const chanObs = channels.map((c) => (ROUTING[c] ?? []).filter((i) => i >= 0 && i < C.OBS));
-  channels.forEach((c, i) => { if (chanObs[i].length === 0) warnings.push(`no simulator input routed to channel '${c}'`); });
+  // --- observable -> modality fan-out ---------------------------------------
+  // chanObs[j] = every modality that observable j is routed to.
+  const chanObs = Array.from({ length: C.OBS }, () => []);
+  channels.forEach((c, m) => {
+    const idx = (ROUTING[c] ?? []).filter((i) => i >= 0 && i < C.OBS);
+    if (idx.length === 0) warnings.push(`no simulator input routed to channel '${c}'`);
+    for (const j of idx) chanObs[j].push(m);
+  });
+  const unrouted = [];
+  for (let j = 0; j < C.OBS; j++) if (chanObs[j].length === 0) unrouted.push(j);
 
-  // --- layer 1 input weights, normalised by fan-in ---------------------------
-  const s1 = Math.sqrt(Math.max(1, nChan));
-  const Ws = new Float32Array(k1 * nChan);
-  for (let i = 0; i < Ws.length; i++) Ws[i] = raw.W_sens_m1.data[i] / s1;
+  // --- layer 1 input weights -------------------------------------------------
+  // W_sens_m1 is [k1 x nMod]: how much of each modality lands on each m1 node.
+  // Give every observable its OWN input unit instead of summing a modality's
+  // observables into one scalar first. Summing destroys directions outright --
+  // tools/diag_capacity.mjs measures the modality-sum map at rank 8 of 11, with
+  // `carrying` aliased against `ball in reach` and `cooldown`, which is exactly
+  // the grab/release decision. This is the same MaleCNS weights, just not
+  // summed away: observable j inherits modality m's weight, scaled by that
+  // modality's fan-out.
+  const Ws = new Float32Array(k1 * C.OBS);
+  for (let i = 0; i < k1; i++) {
+    for (let j = 0; j < C.OBS; j++) {
+      const mods = chanObs[j];
+      if (!mods.length) continue;
+      let s = 0;
+      for (const m of mods) s += raw.W_sens_m1.data[i * nMod + m];
+      Ws[i * C.OBS + j] = s / Math.sqrt(mods.length);
+    }
+  }
 
   // --- layer 1 -> layer 2, sparsified by out-degree --------------------------
   const WmFull = new Float32Array(raw.W_m1_m2.data.length);
@@ -128,14 +155,16 @@ export function compileBrain(raw) {
     }
   }
   // Scale so each m2 node's summed input is O(1) regardless of how many m1
-  // nodes happen to target it, otherwise the pruning density would itself
-  // decide the activation scale.
+  // nodes target it, so pruning density does not itself set the activation scale.
   let meanIn = 0;
   for (let j = 0; j < k2; j++) meanIn += inDeg[j];
   meanIn = meanIn / Math.max(1, k2);
-  if (meanIn > 0) { const f = 1 / Math.sqrt(meanIn); for (let e = 0; e < edgeW.length; e++) edgeW[e] *= f; }
+  if (meanIn > 0) {
+    const f = 1 / Math.sqrt(meanIn);
+    for (let e = 0; e < edgeW.length; e++) edgeW[e] *= f;
+  }
 
-  // --- node polarity from the predicted transmitter ---------------------------
+  // --- node polarity from the predicted transmitter --------------------------
   const sign1 = new Float32Array(k1);
   const sign2 = new Float32Array(k2);
   for (let i = 0; i < k1; i++) sign1[i] = raw.m1[i].sign < 0 ? -1 : 1;
@@ -147,11 +176,12 @@ export function compileBrain(raw) {
 
   const wmCol = domCol.get('wm');
   const wmIdx = [];
-  if (wmCol !== undefined) {
+  if (wmCol === undefined) warnings.push("motor domain 'wm' absent from brain.json");
+  else {
     for (let j = 0; j < k2; j++) if (Wo[j * nDom + wmCol] > 0) wmIdx.push(j);
     wmIdx.sort((a, b) =>
       (sign2[b] - sign2[a]) || (Wo[b * nDom + wmCol] - Wo[a * nDom + wmCol]));
-  } else warnings.push("motor domain 'wm' absent from brain.json");
+  }
   const wmBlocks = [[], [], []];
   wmIdx.forEach((j, n) => wmBlocks[Math.min(2, Math.floor((n * 3) / Math.max(1, wmIdx.length)))].push(j));
 
@@ -169,9 +199,9 @@ export function compileBrain(raw) {
       }
     }
     if (js.length === 0) warnings.push(`no m2 type drives '${a.domains.join('+')}' (${a.name}) -- ${a.name} is bias-only`);
-    // Fold the synapse weights (and the actuator's multiple domains) into one
-    // vector, normalised by its own length.
-    const w = new Float32Array(js.length);
+    // wInit is the real MaleCNS synapse weight into this actuator's muscle
+    // domain, normalised by its own length. It is where training starts from.
+    const wInit = new Float32Array(js.length);
     const inv = 1 / Math.sqrt(Math.max(1, js.length));
     for (let n = 0; n < js.length; n++) {
       let s = 0;
@@ -179,27 +209,32 @@ export function compileBrain(raw) {
         const c = domCol.get(d);
         if (c !== undefined) s += Wo[js[n] * nDom + c];
       }
-      w[n] = s * inv;
+      wInit[n] = s * inv;
     }
-    return { name: a.name, domains: a.domains, js: Int32Array.from(js), w };
+    return { name: a.name, domains: a.domains, js: Int32Array.from(js), wInit };
   });
 
   // --- parameter layout ------------------------------------------------------
-  const oObs = 0;            // per-observable sensory-neuron gain
-  const oChan = oObs + C.OBS;
-  const oM1b = oChan + nChan;
+  const oObs = 0;                 // per-observable sensory-neuron gain
+  const oM1b = oObs + C.OBS;
   const oM1g = oM1b + k1;
   const oM2b = oM1g + k1;
   const oM2g = oM2b + k2;
-  const oAg = oM2g + k2;
+  const oOut = oM2g + k2;         // per-actuator read-out weights
+  let oAg = oOut;
+  for (const a of acts) oAg += a.js.length;
   const oAb = oAg + C.ACT;
   const nParams = oAb + C.ACT;
 
+  // per-actuator offset into the read-out block
+  let acc = oOut;
+  for (const a of acts) { a.off = acc; acc += a.js.length; }
+
   return {
     meta: raw.meta,
-    channels, domains, nChan, k1, k2, nDom, nParams,
-    oObs, oChan, oM1b, oM1g, oM2b, oM2g, oAg, oAb,
-    warnings,
+    channels, domains, nMod, k1, k2, nDom, nParams,
+    oObs, oM1b, oM1g, oM2b, oM2g, oOut, oAg, oAb,
+    warnings, unrouted,
     chanObs, Ws, WmFull, edgeK: EDGE_K, edgeJ, edgeW, Wo, sign1, sign2, acts,
     prune: {
       edgeK: EDGE_K,
@@ -210,8 +245,8 @@ export function compileBrain(raw) {
     },
     m1Names: raw.m1.map((n) => n.type),
     m2Names: raw.m2.map((n) => n.type),
+    rawClassToChannel: raw.classToChannel,
     // scratch reused across steps
-    _x: new Float64Array(nChan),
     _s: new Float64Array(C.OBS),
     _h1: new Float64Array(k1),
     _acc: new Float64Array(k2),
@@ -224,7 +259,7 @@ export function compileBrain(raw) {
 // Record every activation on the way through, for the browser overlay.
 export function attachTap(brain) {
   brain.tap = {
-    x: new Float32Array(brain.nChan),
+    x: new Float32Array(C.OBS),
     h1: new Float32Array(brain.k1),
     h2: new Float32Array(brain.k2),
   };
@@ -233,63 +268,59 @@ export function attachTap(brain) {
 
 export function initParams(brain, rng) {
   const p = new Float64Array(brain.nParams);
-  const { oObs, oChan, oM1b, oM1g, oM2b, oM2g, oAg, oAb, k1, k2 } = brain;
-  for (let j = 0; j < C.OBS; j++) p[oObs + j] = 1;       // sensory-neuron gain
-  for (let c = 0; c < brain.nChan; c++) p[oChan + c] = 1; // channel sensitivity
-  for (let i = 0; i < k1; i++) { p[oM1g + i] = 1; p[oM1b + i] = gauss(rng) * 0.2; }
-  for (let j = 0; j < k2; j++) { p[oM2g + j] = 1; p[oM2b + j] = gauss(rng) * 0.2; }
-  for (let a = 0; a < C.ACT; a++) { p[oAg + a] = 1; p[oAb + a] = gauss(rng) * 0.2; }
+  const { oObs, oM1b, oM1g, oM2b, oM2g, oOut, oAg, oAb, k1, k2, acts } = brain;
+  for (let j = 0; j < C.OBS; j++) p[oObs + j] = 0;   // log-gain: 0 -> unit
+  for (let i = 0; i < k1; i++) { p[oM1g + i] = 0; p[oM1b + i] = gauss(rng) * 0.2; }
+  for (let j = 0; j < k2; j++) { p[oM2g + j] = 0; p[oM2b + j] = gauss(rng) * 0.2; }
+  for (const a of acts) for (let n = 0; n < a.js.length; n++) p[a.off + n] = a.wInit[n];
+  for (let a = 0; a < C.ACT; a++) { p[oAg + a] = 0; p[oAb + a] = gauss(rng) * 0.2; }
   return p;
 }
 
 export function forward(brain, params, obs, out) {
-  const { nChan, k1, k2, Ws, edgeK, edgeJ, edgeW, sign1, sign2, acts,
-          oObs, oChan, oM1b, oM1g, oM2b, oM2g, oAg, oAb } = brain;
-  const x = brain._x, s = brain._s, h1 = brain._h1, acc = brain._acc, h2 = brain._h2, m = brain._m;
+  const { k1, k2, Ws, edgeK, edgeJ, edgeW, sign1, sign2, acts,
+          oObs, oM1b, oM1g, oM2b, oM2g, oOut, oAg, oAb } = brain;
+  const s = brain._s, h1 = brain._h1, acc = brain._acc, h2 = brain._h2, m = brain._m;
 
-  // Sensory neurons: each observable gets its own saturating response, then
-  // the observables of one MaleCNS modality are summed into that modality's
-  // output. The tanh is what matters -- summing the raw observables instead
-  // collapses the 26 inputs to 11 scalars through a purely linear map, and the
-  // brain cannot recover a direction from a difference of components that
-  // share a channel.
-  for (let j = 0; j < C.OBS; j++) s[j] = ftanh(params[oObs + j] * obs[j]);
-
-  for (let c = 0; c < nChan; c++) {
-    const idx = brain.chanObs[c];
-    let sum = 0;
-    for (let n = 0; n < idx.length; n++) sum += s[idx[n]];
-    x[c] = idx.length ? params[oChan + c] * sum / Math.sqrt(idx.length) : 0;
-  }
+  // Sensory neurons: one saturating response per observable. The gain is
+  // parameterised in log space and squashed through tanh so it lives in (-1, 1).
+  // Left unbounded, CEM drives the gains up until the whole network sits on the
+  // tanh plateau: measured at 47% of m1 and 43% of m2 units above |h| = 0.95,
+  // with the actuators collapsing to a near-constant vector.
+  for (let j = 0; j < C.OBS; j++) s[j] = ftanh((2 * Math.tanh(params[oObs + j]) + 1) * obs[j]);
 
   // m1: sensory-fed interneurons
   for (let i = 0; i < k1; i++) {
     let z = 0;
-    const base = i * nChan;
-    for (let c = 0; c < nChan; c++) z += Ws[base + c] * x[c];
-    h1[i] = sign1[i] * ftanh(params[oM1b + i] + params[oM1g + i] * z);
+    const base = i * C.OBS;
+    for (let j = 0; j < C.OBS; j++) z += Ws[base + j] * s[j];
+    h1[i] = sign1[i] * ftanh(params[oM1b + i] + (2 * Math.tanh(params[oM1g + i]) + 1) * z);
   }
 
-  // m2: descending/efferent intermediates. Sparse scatter -- each m1 node
-  // pushes into its EDGE_K strongest targets.
+  // m2: descending/efferent intermediates. Sparse scatter -- each m1 node pushes
+  // into its EDGE_K strongest targets.
   acc.fill(0);
   for (let i = 0; i < k1; i++) {
     const hi = h1[i];
-    const out = i * edgeK;
+    const o = i * edgeK;
     for (let a = 0; a < edgeK; a++) {
-      const j = edgeJ[out + a];
+      const j = edgeJ[o + a];
       if (j < 0) break;
-      acc[j] += edgeW[out + a] * hi;
+      acc[j] += edgeW[o + a] * hi;
     }
   }
-  for (let j = 0; j < k2; j++) h2[j] = sign2[j] * ftanh(params[oM2b + j] + params[oM2g + j] * acc[j]);
+  for (let j = 0; j < k2; j++) {
+    h2[j] = sign2[j] * ftanh(params[oM2b + j] + (2 * Math.tanh(params[oM2g + j]) + 1) * acc[j]);
+  }
 
-  // motor read-out, each actuator summed over the m2 types that innervate it
+  // Motor read-out. The driver SET is fixed by the connectome -- an actuator may
+  // only be summed over m2 types that innervate its muscle domain -- but the
+  // weights themselves are trained, starting from the MaleCNS synapse weights.
   for (let a = 0; a < C.ACT; a++) {
-    const A = acts[a], js = A.js, w = A.w;
-    let z = 0;
-    for (let n = 0; n < js.length; n++) z += w[n] * h2[js[n]];
-    m[a] = params[oAg + a] * (z + params[oAb + a]);
+    const A = acts[a], js = A.js;
+    let z = params[oAb + a];
+    for (let n = 0; n < js.length; n++) z += params[A.off + n] * h2[js[n]];
+    m[a] = (2 * Math.tanh(params[oAg + a]) + 1) * z;
   }
 
   out[0] = Math.tanh(m[0]);                       // pitch
@@ -297,7 +328,7 @@ export function forward(brain, params, obs, out) {
   out[2] = 0.5 + 0.5 * Math.tanh(m[2]);           // thrust, read on [0, 1]
   out[3] = Math.tanh(m[3]);                       // grab: >0 close, <0 release
   out[4] = 0.5 + 0.5 * Math.tanh(m[4]);           // leg push, read on [0, 1]
-  if (brain.tap) { brain.tap.x.set(x); brain.tap.h1.set(h1); brain.tap.h2.set(h2); }
+  if (brain.tap) { brain.tap.x.set(s); brain.tap.h1.set(h1); brain.tap.h2.set(h2); }
   return out;
 }
 

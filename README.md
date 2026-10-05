@@ -50,14 +50,18 @@ This is the part worth being pedantic about.
 - **Weights are on a per-population basis, not per-synapse.** `h2[j] = Σ_i W[i][j]·h1[i]`
   ignores how many neurons of type `i` there are, so a weight is "how strongly
   type i projects onto type j", not "how many synapses".
-- **Sparsification.** m1→m2 is kept at top-32 out-degree per m1 node. At the
-  current pruning that is 4160 of 131072 entries — which is *all* the nonzeros,
-  so nothing is lost yet, but it will bite if the graph gets denser.
+- **Sparsification.** m1→m2 is kept at top-32 out-degree per m1 node. The dense
+  matrix has 7132 nonzeros and this keeps 4160 of them (100% of the synapse
+  *weight*, but 58% of the edges) — some out-degrees reach 191.
 
 **Not in the connectome, and never will be:** the reward, the observation
-encoding, and the trained gains. MaleCNS is a male fly brain; its dimorphic
-circuits are courtship and aggression. Object manipulation is learned on top of
-the architecture.
+encoding, the trained gains, and the trained read-out weights. The read-out
+*driver sets* are connectome-constrained — an actuator is only ever summed over
+m2 types that innervate its muscle domain — but the weights start at the
+MaleCNS synapse values and are searched from there, because synapse strength is
+not a constant in biology. MaleCNS is a male fly brain; its dimorphic circuits
+are courtship and aggression. Object manipulation is learned on top of the
+architecture.
 
 ---
 
@@ -66,22 +70,88 @@ the architecture.
 Measured with `node tools/train.mjs`, pop 48, seed 12345, 60 evaluation
 episodes, 7-second episodes at 20 Hz control.
 
-| controller | trainable | scoring | pickup | shots/ep | wall clock |
-|---|---|---|---|---|---|
-| placeholder MLP (ablation, **not** the connectome) | 773 | **46.7%** | 66.7% | 0.67 | 41 s / 3000 iters |
-| MaleCNS backbone | 1583 | **0.0%** | 0.0% | 0.00 | 65 s / 2000 iters |
-| hand-written scripted policy (upper-bound sanity check) | 0 | 8.0% | 60.0% | 0.60 | instant |
+| controller | trainable | scoring | pickup | shots/ep |
+|---|---|---|---|---|
+| placeholder MLP (ablation, **not** the connectome) | 773 | **46.7%** | 66.7% | 0.67 |
+| MaleCNS backbone | 1583 | **0.0%** | 0.0% | 0.00 |
+| hand-written scripted policy (sanity check, not learned) | 0 | 8.0% | 60.0% | 0.60 |
 
-**Read that honestly: the connectome backbone currently does not work, and the
-placeholder MLP beats it.** The reward is not the problem — a scripted policy
-earns 20.6 mean return against the connectome brain's 0.8, so the objective is
-informative and the basket is reachable (full shot bonus available from 4–10 m
-out at pitch ≈0.23 rad, near-max leg power; see `tools/probe_shot.mjs`).
+**The connectome backbone does not work, and the placeholder MLP beats it.**
 
-The open question is which architectural constraint is responsible. The leading
-suspects are the 26-observable → 11-scalar input bottleneck and a motor read-out
-with only 10 trainable scalars on the output side. Run
-`node tools/diag_capacity.mjs` for the ablation table.
+The reward is not the problem. A scripted policy earns 20.6 mean return against
+the connectome brain's 0.8, so the objective is informative and the basket is
+genuinely reachable — full shot bonus from 4–10 m out at pitch ≈0.23 rad and
+near-max leg power (`node tools/probe_shot.mjs`).
+
+### Why it fails
+
+`node tools/diag_capacity.mjs` runs the ablations (~8.5 min, arms in parallel).
+Its control arm reproduces `train.mjs` bit-for-bit, including every logged
+mean-elite, so the comparison is against the repo's own numbers rather than a
+re-tuned baseline.
+
+| variant | params | mean-elite | scoring | pickup |
+|---|---|---|---|---|
+| mlp (control) | 773 | 113.69 | 46.7% | 70.0% |
+| cns (control) | 1583 | 0.67 | 0.0% | 0.0% |
+| + random read-out vectors | 1583 | 17.79 | 0.0% | 30.0% |
+| + trainable read-out | 2255 | 18.58 | 0.0% | 35.0% |
+| + wing actuators share the wm population | 1583 | 19.43 | 0.0% | 30.0% |
+| + random m1→m2 weights (mirror control) | 1583 | 0.67 | 0.0% | 0.0% |
+| + per-observable inputs (no modality sum) | 1598 | 0.65 | 0.0% | 0.0% |
+| + fully trainable m1 input weights | 8254 | 1.65 | 0.0% | 0.0% |
+| + wide CEM (pop 128, 6× slower sigma decay) | 1583 | 13.20 | 0.0% | 36.7% |
+| mlp + wide CEM | 773 | 113.85 | **76.7%** | 85.0% |
+
+Two findings, both control-validated:
+
+1. **The 0% pickup is the motor read-out.** The only arms that pick the ball up
+   are the three that change the output side. `randOut` is the clean one:
+   identical parameter count, identical CEM settings, identical everything
+   except the five fixed read-out vectors, and pickup goes 0% → 30% (40/45/40%
+   across three seeds). The mirror control — randomising m1→m2 weights while
+   keeping the read-out — moves the number by exactly nothing. So it is
+   specifically the read-out *values*.
+
+2. **No single ablation rescues scoring.** Every connectome arm takes 0.00
+   shots/ep in every seed. What they share, and the MLP does not, is that the
+   trained actuators go near-constant and lock into a roughly one-dimensional
+   subspace (|r| = 0.76–1.00 among yaw/thrust/grab/push). Consequently every
+   connectome arm's best policy is "pick up the ball and hold it forever",
+   worth `HOLD_BONUS × 140 − TIME_COST × 140 = 14.0` per episode, against the
+   MLP's 113.7.
+
+### Two bugs the diagnosis surfaced in our own work
+
+- **The modality-sum input map has rank 8, not 11.** `gustatory` and
+  `mechanosensory_tactile` are identical rows; so are `thermosensory` and
+  `hygrosensory`; `chemosensory` is a subset of `visual`. That annihilates 18 of
+  26 observable directions before m1 runs. Worst is `carrying`, which shares a
+  channel sum with `ball in reach` and `cooldown` — the grab/release decision.
+  Linear-probe R² for reconstructing each observable from the 11 channel values:
+  heading sin 0.18, carrying 0.18, body-up x 0.05, ball-rim y 0.14; recoverable
+  are altitude 1.00, fly vy 0.98, ball-rim x 0.95, aim-dir y 0.93. Mean 0.537.
+  `src/brain.js` now gives every observable its own input unit instead.
+- **Trained gains collapse onto the tanh plateau.** 47% of m1 and 43% of m2
+  units above |h| = 0.95 at the champion (0.0% / 0.2% at init), with actuator
+  output sd ≈ 0.000–0.001. More search saturates more (wide CEM: 66% / 64%).
+  Gains are now parameterised so they cannot run away, though the evidence says
+  saturation is a symptom rather than the cause — removing it with a 10× smaller
+  CEM step still yields 0 shots.
+
+### Still unsolved
+
+The fixes above are in `src/brain.js` and none of them clear the gate. The
+reward has a real local optimum at "hold forever" that every connectome variant
+falls into, and relaxing the output freedom buys pickup but never a shot. The
+hand-written scripted policy *does* escape it through this same interface,
+which argues the architecture is capable and the search is the problem — but
+that script was written with task knowledge the search does not have.
+
+Not yet ruled out: forced cell polarity, the top-32 scatter topology itself,
+optimiser choice (no gradient method, no per-block sigma, one episode per
+candidate), and whether the reward punishes "hold forever" too heavily for a
+policy with this little output freedom.
 
 `--brain mlp` exists so this comparison can be re-run rather than taken on
 trust. It is a control, not the product.
