@@ -49,13 +49,34 @@ export const ACT = 5;                         // pitch, yaw, thrust, grab, shot 
 export const HID = 24;
 export const PARAMS = OBS * HID + HID + HID * ACT + ACT;
 
-export const SCORE_BONUS = 60;
-export const SHOT_MIN_DIST = 4.0;             // m: closer than this is a dunk, not a shot
-export const SHOT_MISS_SCALE = 6.0;           // m: miss distance that zeroes the shot bonus
-export const SHOT_BONUS_MAX = 40;             // reward for releasing on a good trajectory
-export const POTENTIAL_K = 0.6;                // shaping credit per metre closed on the objective
-export const HOLD_BONUS = 0.12;               // per step, carrying beats dropping
-export const TIME_COST = 0.02;                // per step, so stalling is not free
+// Reward shaping. These are the knobs the trainer is most sensitive to, so
+// they can be overridden from the environment to sweep them without editing
+// code -- tools/sweep_reward.mjs does exactly that. `process` does not exist in
+// the browser, hence the guard.
+const _env = (typeof process !== 'undefined' && process.env) ? process.env : {};
+const num = (name, dflt) => {
+  const raw = _env[name];
+  if (raw === undefined || raw === '') return dflt;
+  const v = Number(raw);
+  return Number.isFinite(v) ? v : dflt;
+};
+
+export const SCORE_BONUS = num('FLY_SCORE_BONUS', 60);
+export const SHOT_MIN_DIST = num('FLY_SHOT_MIN_DIST', 4.0);   // m: closer than this is a dunk, not a shot
+export const SHOT_MISS_SCALE = num('FLY_SHOT_MISS_SCALE', 6.0); // m: miss distance that zeroes the shot bonus
+export const SHOT_BONUS_MAX = num('FLY_SHOT_BONUS_MAX', 40);   // reward for releasing on a good trajectory
+export const POTENTIAL_K = num('FLY_POTENTIAL_K', 0.6);        // shaping credit per metre closed on the objective
+export const TIME_COST = num('FLY_TIME_COST', 0.02);          // per step, so stalling is never free
+
+// Carrying is only paid for where carrying is actually useful. With a flat
+// stipend, "pick up the ball and hold it forever" is a local optimum worth
+// HOLD_BONUS*140 - TIME_COST*140 = 14.0 per episode, and every connectome
+// variant falls into it. Potential-based shaping already pays nothing for
+// standing still, so the stipend is the only thing making that policy
+// attractive -- removing that attraction is what these two are for.
+export const HOLD_BONUS = num('FLY_HOLD_BONUS', 0.12);         // per step, carrying beats dropping
+export const HOLD_RADIUS = num('FLY_HOLD_RADIUS', 12);         // m: stipend only inside this range of the rim
+export const HOLD_DECAY = num('FLY_HOLD_DECAY', 0.985);       // per-step multiplier on the stipend once carried
 export const DIST_SCALE = 15;                 // normalisation length for positions
 
 export const BOUNDS = { x: 30, zBack: -45, zFront: 25 };

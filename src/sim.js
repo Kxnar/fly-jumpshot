@@ -38,6 +38,7 @@ export function makeEnv(rng) {
     ball: { p: [0, 0, 0], v: [0, 0, 0] },
     ballPrevZ: 0,
     holding: false,
+    heldFor: 0,
     cooldown: 0,
     t: 0,
     k: 0,
@@ -70,6 +71,7 @@ export function reset(env, rng = env.rng) {
 
   env.ballPrevZ = ball.p[2];
   env.holding = false;
+  env.heldFor = 0;
   env.cooldown = 0;
   env.t = 0;
   env.k = 0;
@@ -331,11 +333,26 @@ export function step(env, act) {
   env.k++;
 
   // Potential-based shaping: credit for closing on the objective, taken back
-  // on retreat, plus a small holding stipend so carrying beats dropping the
-  // ball on the deck, minus a time cost so stalling is never free.
+  // on retreat, minus a time cost so stalling is never free.
   env.reward += C.POTENTIAL_K * (dPrev - objectiveDist(env, carrying));
-  if (carrying) env.reward += C.HOLD_BONUS;
   env.reward -= C.TIME_COST;
+
+  // Carrying stipend, paid only where carrying is useful: inside the shooting
+  // range of the rim, and fading the longer the ball is held. A flat stipend
+  // made "hold it forever" a local optimum worth 14.0 per episode that every
+  // connectome variant settled into instead of learning to shoot.
+  if (carrying) {
+    let hold = C.HOLD_BONUS;
+    if (C.HOLD_RADIUS > 0) {
+      const h = C.HOOP;
+      if (dist(env.fly.p[0], env.fly.p[1], env.fly.p[2], h.x, h.y, h.z) > C.HOLD_RADIUS) hold = 0;
+    }
+    if (C.HOLD_DECAY !== 1) hold *= Math.pow(C.HOLD_DECAY, env.heldFor);
+    env.reward += hold;
+    env.heldFor++;
+  } else {
+    env.heldFor = 0;
+  }
 
   if (env.justReleased) {
     env.reward += env.shotBonus;
