@@ -40,18 +40,30 @@ export function chase(cam, fly, yaw, target, w, h) {
 }
 
 // Fixed camera from the sideline, for the "watch the whole play" view.
+// Wide fixed view from the sideline, framing the hoop at -z together with
+// wherever the fly currently is.
 export function sideline(cam, focus, w, h) {
-  cam.pos[0] = 21; cam.pos[1] = 8.5; cam.pos[2] = 4;
-  let fx = focus[0] - cam.pos[0], fy = focus[1] - cam.pos[1], fz = focus[2] - cam.pos[2];
+  const look = [focus[0] * 0.4, 3.0, (focus[2] - 4) * 0.5];
+  cam.pos[0] = 13; cam.pos[1] = 8.0; cam.pos[2] = 3;
+
+  let fz = look[0] - cam.pos[0], fy = look[1] - cam.pos[1], fx = look[2] - cam.pos[2];
   const fl = Math.hypot(fx, fy, fz) || 1;
   fx /= fl; fy /= fl; fz /= fl;
-  let rx = -fz, rz = fx;
+
+  // right = normalize(cross(worldUp, forward)), worldUp = +Y
+  let rx = fz, rz = -fx;
   const rl = Math.hypot(rx, rz) || 1;
   rx /= rl; rz /= rl;
+
+  // up = cross(forward, right)
+  const ux = fy * rz - fz * 0;
+  const uy = fz * rx - fx * rz;
+  const uz = fx * 0 - fy * rx;
+
   cam.ex[0] = rx; cam.ex[1] = 0; cam.ex[2] = rz;
-  cam.ey[0] = fy * rz - fz * 0; cam.ey[1] = fy * rx - fx * rz; cam.ey[2] = fx * 0 - fy * rz;
+  cam.ey[0] = ux; cam.ey[1] = uy; cam.ey[2] = uz;
   cam.ez[0] = fx; cam.ez[1] = fy; cam.ez[2] = fz;
-  cam.w = w; cam.h = h; cam.f = 0.85 * h; cam.cx = w / 2; cam.cy = h / 2;
+  cam.w = w; cam.h = h; cam.f = 0.8 * h; cam.cx = w / 2; cam.cy = h / 2;
 }
 
 export function project(cam, p) {
