@@ -132,6 +132,8 @@ re-tuned baseline.
 | + wide CEM (pop 128, 6× slower sigma decay) | 1583 | 13.20 | 0.0% | 36.7% |
 | mlp + wide CEM | 773 | 113.85 | **76.7%** | 85.0% |
 
+Measured under the pre-sweep reward; the sweep above is the current reference.
+
 Two findings, both control-validated:
 
 1. **The 0% pickup is the motor read-out.** The only arms that pick the ball up
@@ -303,7 +305,7 @@ everywhere it appears, including in the downloadable provenance report, where it
 emits `CONTROL, NOT A CONNECTOME` in place of the MaleCNS provenance block. Since
 the backbone does not currently learn, this is the only arm that shows a basket
 going in — measured live at ~32% of episodes over a 90-second window, against
-46.7% over the 140 episodes `train.mjs` evaluates.
+63.3% ± 6.2 over the 60 episodes the reward sweep evaluates. The shipped control run scores 73.3% at its champion.
 
 `window.__fly` exposes the live sim state from the browser console.
 
@@ -349,7 +351,7 @@ Worth recording, because several were silent.
   not the distance to the rim. When the malformed quartic had no positive
   stationary point it silently returned the `t = 0` value — i.e. "your miss
   equals how far you are from the basket right now", which is a constant rather
-  than a grading of the release. Fixing this moved the MLP from 5% to 46.7%
+  than a grading of the release. Fixing this moved the MLP from 5% to 46.7% (under the reward current at the time)
   scoring on its own.
 - **`bodyId` is not dense.** It runs 10001 to 1,571,825,087. Allocating a dense
   lookup over the raw id space needs ~6 GB *per column*; the original builder
