@@ -67,21 +67,50 @@ architecture.
 
 ## Results
 
-Measured with `node tools/train.mjs`, pop 48, seed 12345, 60 evaluation
-episodes, 7-second episodes at 20 Hz control.
+All figures below come from `node tools/sweep_reward.mjs`: 13 reward variants ×
+2 controllers, pop 48, seed 12345, 3000 CEM iterations, 60 evaluation episodes,
+7-second episodes at 20 Hz control. Its harness check reports
+`max |rollout return − runEpisode return| = 0` across 10 episodes × 3 policies ×
+13 variants, and its `flat-r0-d1` arm reproduces the old flat-stipend mean-elite
+of 113.69 exactly.
 
-| controller | trainable | scoring | pickup | shots/ep |
-|---|---|---|---|---|
-| placeholder MLP (ablation, **not** the connectome) | 773 | **46.7%** | 66.7% | 0.67 |
-| MaleCNS backbone | 1583 | **0.0%** | 0.0% | 0.00 |
-| hand-written scripted policy (sanity check, not learned) | 0 | 8.0% | 60.0% | 0.60 |
+| controller | trainable | scoring | pickup | shots/ep | mean-elite |
+|---|---|---|---|---|---|
+| placeholder MLP (ablation, **not** the connectome) | 773 | **63.3% ± 6.2** | 71.7% | 0.72 | 106.55 |
+| MaleCNS backbone | 2244 | **0.0%** | 0.0% | 0.00 | 1.19 |
+| hand-written scripted policy (sanity check, not learned) | 0 | 7.5% | 60.0% | 0.60 | — |
 
 **The connectome backbone does not work, and the placeholder MLP beats it.**
 
-The reward is not the problem. A scripted policy earns 20.6 mean return against
-the connectome brain's 0.8, so the objective is informative and the basket is
-genuinely reachable — full shot bonus from 4–10 m out at pitch ≈0.23 rad and
-near-max leg power (`node tools/probe_shot.mjs`).
+The reward is not the problem. A scripted policy earns 17.6 mean return against
+the connectome brain's 0.9, and the basket is genuinely reachable — full shot
+bonus from 4–10 m out at pitch ≈0.23 rad and near-max leg power
+(`node tools/probe_shot.mjs`).
+
+### We swept the reward and it made no difference
+
+The obvious suspect was the per-step carrying stipend: "pick up the ball and
+hold it forever" was worth an estimated `HOLD_BONUS × 140 − TIME_COST × 140 =
+14.0` per episode, and every connectome variant converged on it. The stipend is
+now paid only inside 12 m of the rim and decays per step (`FLY_HOLD_RADIUS`,
+`FLY_HOLD_DECAY`), and `tools/sweep_reward.mjs` swept 13 combinations of it.
+
+**That hypothesis was wrong.** The trap was closed in 13/13 variants —
+hold-forever pays 5.38 against the scripted policy's 17.61, a margin of −12.23 —
+and the connectome backbone scored **0.0% in every single one**. Only
+`HOLD_RADIUS=20` moved its pickup at all (25%), and it still took 0.00 shots/ep.
+
+The original "hold forever is worth 14.0" figure was a *ceiling* — the stipend
+paid for the entire episode — not a measurement. Measured, holding forever is
+worth 11.18 even under the old flat stipend, against 20.59 for flying to the
+rim and shooting. The reward was never the trap.
+
+The sweep's own recommendation, on its numbers: keep the current defaults, since
+no variant beats them on the backbone. It did raise the MLP control from 53.3%
+under the old flat stipend to 63.3%. Best alternatives if a tighter gate is ever
+wanted: `hold0` (margin −13.43, MLP 68.3%), `b0.05-r9-d0.98` (margin −13.09,
+MLP 78.3%), `decay0.97` (margin −13.05, MLP 80.0%) — all still 0.0% on the
+backbone.
 
 ### Why it fails
 
@@ -114,12 +143,18 @@ Two findings, both control-validated:
    specifically the read-out *values*.
 
 2. **No single ablation rescues scoring.** Every connectome arm takes 0.00
-   shots/ep in every seed. What they share, and the MLP does not, is that the
-   trained actuators go near-constant and lock into a roughly one-dimensional
-   subspace (|r| = 0.76–1.00 among yaw/thrust/grab/push). Consequently every
-   connectome arm's best policy is "pick up the ball and hold it forever",
-   worth `HOLD_BONUS × 140 − TIME_COST × 140 = 14.0` per episode, against the
-   MLP's 113.7.
+   shots/ep in every seed, and so does every reward variant. What they share,
+   and the MLP does not, is that the trained actuators go near-constant and
+   lock into a roughly one-dimensional subspace (|r| = 0.76–1.00 among
+   yaw/thrust/grab/push). The actuators stop being able to express the
+   difference between "carry it there" and "let go here", so the policy never
+   reaches the shot.
+
+   This corrects the first reading of these numbers: that every arm settled on
+   "hold the ball forever" was an inference from a *ceiling* calculation, and
+   the reward sweep above disproved it. Holding forever is not locally optimal —
+   it pays 5.38 against the scripted policy's 17.61. The arms converge to a
+   degenerate policy, but not because the reward pays them to.
 
 ### Two bugs the diagnosis surfaced in our own work
 
@@ -141,17 +176,23 @@ Two findings, both control-validated:
 
 ### Still unsolved
 
-The fixes above are in `src/brain.js` and none of them clear the gate. The
-reward has a real local optimum at "hold forever" that every connectome variant
-falls into, and relaxing the output freedom buys pickup but never a shot. The
-hand-written scripted policy *does* escape it through this same interface,
-which argues the architecture is capable and the search is the problem — but
-that script was written with task knowledge the search does not have.
+The fixes above are in `src/brain.js` and none of them clear the gate. Relaxing
+the output freedom buys pickup but never a shot, and the 13-variant reward sweep
+rules out the reward as the cause. The hand-written scripted policy *does* reach
+the rim and shoot through this same interface, which argues the architecture is
+capable in principle and the search is the problem — but that script was written
+with task knowledge the search does not have.
+
+Ruled out, with controls: the reward (13 variants, all 0.0%); input capacity
+(per-observable inputs, and fully trainable m1 input weights, both 0.0%); search
+effort (pop 128 with 6× slower sigma decay, 4000 iterations — still climbing at
+mean-elite 4.43 and still 0.0%); the middle layer's values (randomising m1→m2
+moves nothing); saturation as a cause rather than a symptom.
 
 Not yet ruled out: forced cell polarity, the top-32 scatter topology itself,
 optimiser choice (no gradient method, no per-block sigma, one episode per
-candidate), and whether the reward punishes "hold forever" too heavily for a
-policy with this little output freedom.
+candidate), and the fact that the reward was only swept over carrying-related
+constants — never the shot and score bonuses themselves.
 
 `--brain mlp` exists so this comparison can be re-run rather than taken on
 trust. It is a control, not the product.
@@ -282,6 +323,8 @@ tools/build_brain.py    MaleCNS -> pruned visuomotor graph -> brain.json
 tools/train.mjs         headless training + pass/fail gate
 tools/probe_shot.mjs    is the basket reachable? scripted policy + shot geometry
 tools/diag_capacity.mjs ablations for why the backbone underperforms
+tools/sweep_reward.mjs    13-variant reward sweep, parallel arms
+tools/sweep_arm.mjs       one sweep arm: decomposition + policies + CEM run
 tools/diagnose.py       connectome structure probes (pyarrow)
 tools/serve.mjs         static server for the page
 tools/brainfile.mjs     node-only brain.json loader

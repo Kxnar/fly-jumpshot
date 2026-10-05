@@ -200,7 +200,6 @@ console.log(`\nharness check: max |rollout return - runEpisode return| over 10 e
 // control. With the backbone tied at zero everywhere, the ranking degrades to
 // the MLP column, and the script says so rather than pretending otherwise.
 
-console.log(`reward sweep: ${VARIANTS.length} variants x ${BRAINS.length} controllers (${BRAINS.join('+')})`);
 const se = (p, n = EVAL) => Math.sqrt(Math.max(1e-9, p * (1 - p)) / n) * 100;
 const good = rows.filter((r) => r.mlp && r.cns);
 if (good.length === 0) {
@@ -215,11 +214,22 @@ if (good.length === 0) {
 const bestMlpSucc = Math.max(...good.map((r) => r.mlp.train.champSucc));
 const closed = good.filter((r) => r.mlp.analytic.trapMargin < 0);
 const survivors = closed.filter((r) => r.mlp.train.champSucc >= 0.5 * bestMlpSucc);
+// Ranking, and the parsimony rule. Only the backbone can justify changing the
+// reward away from the current defaults, so a challenger has to strictly beat
+// the defaults ON THE BACKBONE and still pass both gates. Everything else --
+// deeper trap closure, a better MLP number -- is a tiebreak among challengers
+// and, failing that, a reason to keep what is already there.
 const ranked = survivors.slice().sort((a, b) =>
   (b.cns.train.champShots - a.cns.train.champShots) ||
   (b.cns.train.champSucc - a.cns.train.champSucc) ||
-  (b.cns.train.meanElite - a.cns.train.meanElite) ||
+  (a.mlp.analytic.trapMargin - b.mlp.analytic.trapMargin) ||
   (b.mlp.train.champSucc - a.mlp.train.champSucc));
+
+const baseline = survivors.find((r) => r.cns.cfg.variant === 'default');
+const beatsBackbone = (a, b) => a.cns.train.champShots > b.cns.train.champShots ||
+                                a.cns.train.champSucc > b.cns.train.champSucc;
+const challengers = baseline ? ranked.filter((r) => r !== baseline && beatsBackbone(r, baseline)) : ranked;
+const pick = challengers.length ? challengers[0] : baseline;
 
 // The script is a fixed function of env state and the reward never enters it,
 // so its behaviour must be identical across variants; its return moves only
@@ -237,38 +247,44 @@ console.log(`  trap closed (holdForever < scripted): ${closed.length}/${good.len
 console.log(`  ...and MLP control still scoring (>= ${(0.5 * bestMlpSucc * 100).toFixed(0)}%, half the best ` +
             `${(bestMlpSucc * 100).toFixed(1)}%): ${survivors.length}  ` +
             `[disqualified: ${closed.filter((r) => !survivors.includes(r)).map((r) => r.cns.cfg.variant).join(' ') || 'none'}]`);
-
-const bestShots = Math.max(...good.map((r) => r.cns.train.champShots));
-if (bestShots === 0) {
-  console.log('\n  NO VARIANT MOVED THE BACKBONE: shots/ep is 0.00 for every variant, so the sweep');
-  console.log('  cannot rank on the thing we were trying to fix and the pick below rests on');
-  console.log('  secondary criteria (MLP control health) alone.');
-}
-
 if (ranked.length === 0) {
   console.log('\nNO VARIANT QUALIFIES.');
 } else {
-  const w = ranked[0];
-  const c = w.cns.cfg;
-  console.log(`\nrecommended: ${c.variant}`);
-  console.log(`  FLY_HOLD_BONUS=${c.HOLD_BONUS} FLY_HOLD_RADIUS=${c.HOLD_RADIUS} FLY_HOLD_DECAY=${c.HOLD_DECAY} FLY_POTENTIAL_K=${c.POTENTIAL_K}`);
-  console.log(`  trap: holdForever ${w.mlp.holdForever.ret.toFixed(2)} vs scripted ${w.mlp.scripted.ret.toFixed(2)} ` +
-              `(margin ${w.mlp.analytic.trapMargin.toFixed(2)}); stipend ceiling ${w.mlp.analytic.stipendCeilingNet.toFixed(2)} ` +
-              `vs a made shot ${w.mlp.analytic.shot.scored.toFixed(2)}`);
-  console.log(`  cns: scoring ${(w.cns.train.champSucc * 100).toFixed(1)}% pickup ${(w.cns.train.champPickup * 100).toFixed(1)}% ` +
-              `shots/ep ${w.cns.train.champShots.toFixed(2)} mean-elite ${w.cns.train.meanElite.toFixed(2)}`);
-  console.log(`  mlp: scoring ${(w.mlp.train.champSucc * 100).toFixed(1)}% +/- ${se(w.mlp.train.champSucc).toFixed(1)} (1 s.e., n=${EVAL}) ` +
-              `pickup ${(w.mlp.train.champPickup * 100).toFixed(1)}% shots/ep ${w.mlp.train.champShots.toFixed(2)} ` +
-              `mean-elite ${w.mlp.train.meanElite.toFixed(2)}`);
-  console.log('\nrunners-up (backbone tied, so this is the MLP column):');
-  for (const r of ranked.slice(1, 6)) {
-    console.log(`  ${r.cns.cfg.variant.padEnd(17)} mlp scoring ${pct(r.mlp.train.champSucc).trim()}% ` +
-                `shots/ep ${n2(r.mlp.train.champShots, 5).trim()} mean-elite ${n2(r.mlp.train.meanElite, 7).trim()}  |  ` +
-                `cns shots/ep ${n2(r.cns.train.champShots, 5).trim()} pickup ${pct(r.cns.train.champPickup).trim()}%  |  ` +
-                `trap margin ${n2(r.mlp.analytic.trapMargin, 6).trim()}`);
+  console.log(`  challengers that strictly beat the current defaults ON THE BACKBONE: ${challengers.length ? challengers.map((r) => r.cns.cfg.variant).join(' ') : 'none'}`);
+  if (!pick) {
+    console.log('\nRECOMMENDATION: none. The current defaults did not pass the gates, so there is');
+    console.log('no safe setting to fall back to.');
+  } else {
+    const w = pick;
+    const c = w.cns.cfg;
+    const isBaseline = pick === baseline;
+    console.log(`\nrecommended: ${isBaseline ? 'KEEP THE CURRENT DEFAULTS (' + c.variant + ')' : c.variant}`);
+    console.log(`  FLY_HOLD_BONUS=${c.HOLD_BONUS} FLY_HOLD_RADIUS=${c.HOLD_RADIUS} FLY_HOLD_DECAY=${c.HOLD_DECAY} FLY_POTENTIAL_K=${c.POTENTIAL_K}`);
+    console.log(`  trap: holdForever ${w.mlp.holdForever.ret.toFixed(2)} vs scripted ${w.mlp.scripted.ret.toFixed(2)} ` +
+                `(margin ${w.mlp.analytic.trapMargin.toFixed(2)}); stipend ceiling ${w.mlp.analytic.stipendCeilingNet.toFixed(2)} ` +
+                `vs a made shot ${w.mlp.analytic.shot.scored.toFixed(2)}`);
+    console.log(`  cns: scoring ${(w.cns.train.champSucc * 100).toFixed(1)}% pickup ${(w.cns.train.champPickup * 100).toFixed(1)}% ` +
+                `shots/ep ${w.cns.train.champShots.toFixed(2)} mean-elite ${w.cns.train.meanElite.toFixed(2)}`);
+    console.log(`  mlp: scoring ${(w.mlp.train.champSucc * 100).toFixed(1)}% +/- ${se(w.mlp.train.champSucc).toFixed(1)} (1 s.e., n=${EVAL}) ` +
+                `pickup ${(w.mlp.train.champPickup * 100).toFixed(1)}% shots/ep ${w.mlp.train.champShots.toFixed(2)} ` +
+                `mean-elite ${w.mlp.train.meanElite.toFixed(2)}`);
+    if (isBaseline) {
+      console.log('  why: it already closes the trap and keeps the MLP control scoring; no variant');
+      console.log('  beat it on the backbone, so changing the reward is not justified by this data.');
+      const tighter = survivors.filter((r) => r !== baseline)
+        .sort((a, b) => a.mlp.analytic.trapMargin - b.mlp.analytic.trapMargin)
+        .filter((r, i, arr) => i < 3);
+      if (tighter.length) {
+        console.log('  closest alternatives if the backbone ever does need a tighter gate:');
+        for (const r of tighter) {
+          console.log(`    ${r.cns.cfg.variant.padEnd(17)} margin ${n2(r.mlp.analytic.trapMargin, 6).trim()} ` +
+                      `ceiling ${n2(r.mlp.analytic.stipendCeilingNet, 6).trim()} ` +
+                      `mlp scoring ${pct(r.mlp.train.champSucc).trim()}%`);
+        }
+      }
+    }
   }
 }
-
 if (OUT) {
   const { writeFileSync } = await import('node:fs');
   writeFileSync(String(OUT), JSON.stringify({ iters: ITERS, pop: POP, seed: SEED, eval: EVAL, rows }, null, 1));
