@@ -32,7 +32,9 @@ import { startSeed, assertDisjoint, matrixRank, wilson } from './evalkit.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
+const known = new Set();
 function arg(name, dflt) {
+  known.add(`--${name}`);
   const i = process.argv.indexOf(`--${name}`);
   if (i < 0) return dflt;
   const v = process.argv[i + 1];
@@ -69,6 +71,9 @@ const search = opt === 'ppo'
       lrFinal: arg('lr-final', arg('lr', 0.02)), weightDecay: arg('weight-decay', 0),
       sharedStarts: !!arg('shared-starts', false), iters }
   : { pop: arg('pop', 48), sigma0: arg('sigma0', 0.5), sigmaHalfLife: arg('half-life', 500) };
+
+const unknown = process.argv.slice(2).filter((a) => a.startsWith('--') && !known.has(a));
+if (unknown.length) throw new Error(`unknown option(s) for --opt ${opt}: ${unknown.join(' ')}`);
 
 console.log(`brain: ${brain.name}`);
 console.log(`       ${brain.summary()}`);
