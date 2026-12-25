@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fly-hoops &mdash; a MaleCNS brain shooting a basketball</title>
+<title>ts fly ballin &mdash; a MaleCNS brain shooting a basketball</title>
 <style>
   :root {
     --bg: #070b14;
-    --panel: rgba(15, 23, 42, 0.86);
+    --panel: rgba(15, 23, 42, 0.88);
     --edge: rgba(148, 163, 184, 0.22);
     --ink: #e2e8f0;
     --dim: #94a3b8;
@@ -22,8 +22,11 @@
   body {
     background: var(--bg); color: var(--ink);
     font: 13px/1.5 var(--mono);
-    display: grid; grid-template-columns: 1fr 340px;
+    display: grid; grid-template-columns: 1fr 330px;
     overflow: hidden;
+  }
+  @media (max-width: 1020px) {
+    body { grid-template-columns: 1fr 296px; font-size: 12px; }
   }
   #stage { position: relative; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; }
@@ -38,35 +41,37 @@
 
   #hud {
     position: absolute; left: 14px; top: 12px; pointer-events: none;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.92);
   }
-  #hud .big { font-size: 22px; letter-spacing: 0.02em; }
-  #hud .sub { color: var(--dim); font-size: 11px; }
+  #hud .big { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+  #hud .sub { color: var(--dim); font-size: 11px; margin-top: 2px; }
   #toast {
-    position: absolute; left: 50%; top: 16%; transform: translateX(-50%);
-    font-size: 26px; font-weight: 700; letter-spacing: 0.06em;
-    text-shadow: 0 2px 12px rgba(0,0,0,0.9); opacity: 0; transition: opacity .18s;
+    position: absolute; left: 50%; top: 14%; transform: translateX(-50%);
+    font-size: 26px; font-weight: 700; letter-spacing: 0.08em;
+    color: #fef08a;
+    text-shadow: 0 2px 14px rgba(251,191,36,0.55), 0 2px 10px rgba(0,0,0,0.95);
+    opacity: 0; transition: opacity .16s;
     pointer-events: none;
   }
   #toast.show { opacity: 1; }
 
   aside {
     background: var(--panel); border-left: 1px solid var(--edge);
-    padding: 14px 14px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    padding: 12px 13px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px;
   }
-  aside h1 { font-size: 14px; margin: 0; letter-spacing: .04em; }
-  aside h1 small { color: var(--dim); font-weight: 400; display: block; margin-top: 3px; letter-spacing: 0; }
-  fieldset { border: 1px solid var(--edge); border-radius: 6px; padding: 10px 10px 12px; margin: 0; }
-  legend { color: var(--accent); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 0 4px; }
+  aside h1 { font-size: 15px; margin: 0; letter-spacing: .04em; }
+  aside h1 small { color: var(--dim); font-weight: 400; font-size: 11px; display: block; margin-top: 3px; letter-spacing: 0; }
+  fieldset { border: 1px solid var(--edge); border-radius: 6px; padding: 9px 10px 10px; margin: 0; }
+  legend { color: var(--accent); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 0 4px; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; }
   button {
-    font: inherit; color: var(--ink); background: rgba(56,189,248,0.10);
-    border: 1px solid var(--edge); border-radius: 5px; padding: 6px 10px; cursor: pointer;
+    font: inherit; font-size: 12px; color: var(--ink); background: rgba(56,189,248,0.10);
+    border: 1px solid var(--edge); border-radius: 5px; padding: 5px 9px; cursor: pointer;
   }
   button:hover:not(:disabled) { background: rgba(56,189,248,0.22); }
   button[aria-pressed="true"] { background: var(--accent); color: #04121d; border-color: var(--accent); font-weight: 700; }
   button:disabled { opacity: .4; cursor: not-allowed; }
-  label { display: block; color: var(--dim); font-size: 11px; margin: 8px 0 3px; }
+  label { display: block; color: var(--dim); font-size: 11px; margin: 7px 0 3px; }
   input[type=range] { width: 100%; accent-color: var(--accent); }
   table { width: 100%; border-collapse: collapse; font-size: 11px; }
   td { padding: 2px 0; vertical-align: top; }
@@ -76,7 +81,7 @@
   .note { color: var(--dim); font-size: 11px; line-height: 1.45; }
   .note code { color: var(--accent); }
   .ok { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
-  #chart { width: 100%; height: 54px; display: block; background: rgba(0,0,0,.25); border-radius: 4px; }
+  #chart { width: 100%; height: 52px; display: block; background: rgba(0,0,0,.28); border-radius: 4px; }
   .keys { color: var(--dim); font-size: 11px; }
   .keys kbd {
     background: rgba(148,163,184,0.14); border: 1px solid var(--edge); border-radius: 3px;
@@ -97,15 +102,17 @@
 </div>
 
 <aside>
-  <h1>fly-hoops
+  <h1>ts fly ballin
     <small><span id="srcTag">MaleCNS v1.0</span> <span id="srcTail">connectome backbone. Nothing in a fly connectome encodes shooting.</span></small>
   </h1>
 
   <fieldset>
     <legend>controller</legend>
     <div class="row">
-      <button id="cCns" aria-pressed="true" title="MaleCNS v1.0 visuomotor backbone">connectome backbone</button>
+      <button id="cCns" aria-pressed="true" title="MaleCNS v1.0 visuomotor backbone">MaleCNS connectome</button>
       <button id="cMlp" aria-pressed="false" title="Placeholder MLP control - NOT a connectome">MLP control</button>
+      <button id="cCnsShuffled" aria-pressed="false" hidden title="Degree-shuffled MaleCNS wiring control">shuffled connectome</button>
+      <button id="cMlpMatched" aria-pressed="false" hidden title="Parameter-matched MLP control - NOT a connectome">matched MLP</button>
     </div>
     <div class="note" id="ctlInfo" style="margin-top:6px">-</div>
   </fieldset>
@@ -128,7 +135,10 @@
     <table>
       <tr><td class="k">episode</td><td id="sEp">-</td></tr>
       <tr><td class="k">carrying</td><td id="sHold">-</td></tr>
+      <tr><td class="k">pickup</td><td id="sPickup">-</td></tr>
+      <tr><td class="k">dist to rim</td><td id="sDist">-</td></tr>
       <tr><td class="k">shots</td><td id="sShots">-</td></tr>
+      <tr><td class="k">last shot miss</td><td id="sMiss">-</td></tr>
       <tr><td class="k">scored</td><td id="sScore">-</td></tr>
       <tr><td class="k">return</td><td id="sRet">-</td></tr>
     </table>
@@ -140,16 +150,17 @@
     <legend>controller detail</legend>
     <div class="kv note" id="brainInfo">-</div>
     <label id="lChart">m1 relay activity (mean |h|)</label>
-    <canvas id="chart" width="300" height="54"></canvas>
+    <canvas id="chart" width="300" height="52"></canvas>
     <div class="row" style="margin-top:8px">
       <button id="bReport">download report</button>
+      <button id="bDownloadWeights">save weights</button>
     </div>
   </fieldset>
 
   <fieldset id="trainBox" hidden>
     <legend>in-browser training</legend>
     <div class="note" id="trainInfo">CEM in a worker. Nothing here uses a GPU.</div>
-    <label>iterations</label>
+    <label>iterations <span id="lIters">3000</span></label>
     <input type="range" id="trIters" min="100" max="8000" step="100" value="3000">
     <div class="row" style="margin-top:6px">
       <button id="bGo">start</button>
@@ -173,10 +184,10 @@
     </div>
   </fieldset>
 
-  <div class="note">
+  <div class="note" id="provenanceFooter">
     Wiring, weights and neuron polarities are MaleCNS v1.0
     (<a href="https://male-cns.janelia.org/" target="_blank" rel="noopener">male-cns.janelia.org</a>,
-    Berg et al. <i>Cell</i> 2026, CC-BY 4.0) pruned to a 3-layer visuomotor backbone.
+    Berg et al., <i>Cell</i> 189(18), 5504-5526, 2026, CC-BY 4.0) pruned to a 3-layer visuomotor backbone.
     Only the gains are trained &mdash; nothing in a fly connectome encodes shooting a basketball.
   </div>
 </aside>
