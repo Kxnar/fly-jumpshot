@@ -44,7 +44,7 @@ function arg(name, dflt) {
 const kind = arg('brain', 'cns');
 const opt = arg('opt', 'ppo');
 if (!['ppo', 'es', 'cem'].includes(opt)) throw new Error(`unknown --opt '${opt}' (expected ppo, es or cem)`);
-const iters = arg('iters', 600);
+const iters = arg('iters', 400);
 const seed = arg('seed', 12345);
 const evalEvery = arg('eval-every', 25);
 const valEpisodes = arg('val', 100);
@@ -63,8 +63,8 @@ const brainFile = arg('brain-file', BRAIN_PATH);
 const brain = makeBrain(kind, kind === 'mlp' ? null : loadBrainJSON(brainFile), brainOpts);
 
 const search = opt === 'ppo'
-  ? { episodes: arg('episodes', 64), epochs: arg('epochs', 4), minibatch: arg('minibatch', 512), lr: arg('lr', 1e-3),
-      lrFinal: arg('lr-final', arg('lr', 1e-3) * 0.1), criticLr: arg('critic-lr', 1e-3), logStd: arg('log-std', -0.5),
+  ? { episodes: arg('episodes', 64), epochs: arg('epochs', 4), minibatch: arg('minibatch', 512), lr: arg('lr', 3e-3),
+      lrFinal: arg('lr-final', arg('lr', 3e-3) * 0.1), criticLr: arg('critic-lr', 1e-3), logStd: arg('log-std', -0.5),
       gamma: arg('gamma', 0.99), lambda: arg('lambda', 0.95), entropy: arg('entropy', 0), targetKl: arg('target-kl', 0.03), iters }
   : opt === 'es'
   ? { pairs: arg('pairs', 32), batch: arg('batch', 4), sigma: arg('sigma', 0.05), lr: arg('lr', 0.02),
