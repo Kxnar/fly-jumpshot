@@ -65,6 +65,12 @@ export const SCORE_BONUS = num('FLY_SCORE_BONUS', 60);
 export const SHOT_MIN_DIST = num('FLY_SHOT_MIN_DIST', 4.0);   // m: closer than this is a dunk, not a shot
 export const SHOT_MISS_SCALE = num('FLY_SHOT_MISS_SCALE', 6.0); // m: miss distance that zeroes the shot bonus
 export const SHOT_BONUS_MAX = num('FLY_SHOT_BONUS_MAX', 40);   // reward for releasing on a good trajectory
+// What an episode's shot bonuses may add up to. 1: only the best release counts,
+// so a second one pays just its improvement on the first and the total cannot
+// pass SHOT_BONUS_MAX. 0: every release pays in full, which makes tapping and
+// re-grabbing the ball worth more than scoring. Training reward only: physics
+// and the scoring condition do not read it.
+export const SHOT_BONUS_CAP = num('FLY_SHOT_BONUS_CAP', 1);
 export const POTENTIAL_K = num('FLY_POTENTIAL_K', 0.6);        // shaping credit per metre closed on the objective
 export const TIME_COST = num('FLY_TIME_COST', 0.02);          // per step, so stalling is never free
 
