@@ -7,22 +7,13 @@
 //      simulator's OWN discrete ball update (one semi-implicit Euler step of
 //      dt = DT * SUBSTEPS per control step, quadratic drag BALL_DRAG*|v|*v,
 //      gravity G, deck bounce) and scores crossings with the simulator's OWN
-//      rim rule (z crosses RIM_Z going -z with vz < -0.1, end-of-step offset
-//      inside RIM_R + 0.3 * BALL_R). Nothing is approximated by a vacuum
-//      parabola, so a predicted swish is a real swish.
+//      legacy vertical target or descending horizontal hoop rule.
 //
 //   2. `makeAnalyticPolicy()`: a closed-loop flight + grab + carry + aim +
 //      release controller with exactly the `(obs, act) -> void` interface the
 //      neural brains use. It reads ONLY the 26 observables in `obs` -- the
 //      relative geometry, velocities and attitude are all decodable from them
 //      (see `decodeObs`) -- and never touches the env. No oracle state.
-//
-// A note on the geometry, because it is not a regulation hoop: the "rim plane"
-// in src/sim.js is the VERTICAL plane z = HOOP.z, and the ring is the disc of
-// radius HOOP.r + 0.3*BALL_R around (HOOP.x, HOOP.y) inside that plane. "vz"
-// in the scoring rule is the velocity along -z (toward the board), not the
-// vertical velocity. There is also no backboard collision in sim.js
-// (BOARD_RESTITUTION / HOOP.boardZ are unused), so a long ball just flies on.
 //
 // CLI:
 //   node tools/analytic_baseline.mjs --seed 77777 --episodes 200 [--json out.json]
@@ -33,12 +24,15 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import * as C from '../src/config.js';
-import { makeEnv, makeRng, reset, observe, step } from '../src/sim.js';
+import { checkRule } from '../src/rule.js';
+import { checkBanks } from './evalkit.mjs';
+import { downwardCrossing, makeEnv, makeRng, reset, observe, step } from '../src/sim.js';
 
 export const BALL_DT = C.DT * C.SUBSTEPS;            // the ball integrates once per control step
 export const HOOP_P = Object.freeze([C.HOOP.x, C.HOOP.y, C.HOOP.z]);
 export const SCORE_R = C.HOOP.r + C.BALL_R * 0.3;      // the sim's swish radius in the rim plane
 export const LOCKED_SEED = 900001;
+const scoreRadius = rule => rule === 'hoop' ? C.HOOP.r - C.BALL_R : SCORE_R;
 const LIFT = 0.12;                                     // release lift fraction along the body up axis (sim.js)
 
 // --- exact ball forward model -------------------------------------------------
@@ -46,8 +40,8 @@ const LIFT = 0.12;                                     // release lift fraction 
 // Integrate a free ball with the simulator's update, starting from the state the
 // sim's ballStep would see on the release step. Returns the sim's verdict plus
 // continuous diagnostics:
-//   scored      the sim's rule, bit-for-bit (end-of-step offset, vz < -0.1)
-//   offset      end-of-step in-plane offset on the crossing step (what the sim tests)
+//   scored      the selected rule's verdict
+//   offset      interpolated for hoop, end of step for legacy
 //   miss        offset of the *interpolated* plane intersection (the geometric miss)
 //   cross       interpolated intersection point, or null if it never crossed
 //   closest     closest discrete approach to the rim centre (3D), always defined
@@ -58,7 +52,9 @@ export function rolloutBall(p0, v0, opts = {}) {
   const dt = opts.dt ?? BALL_DT;
   const drag = opts.drag ?? C.BALL_DRAG;
   const g = opts.g ?? C.G;
-  const rimR = opts.scoreR ?? SCORE_R;
+  const rule = checkRule(opts.rule ?? 'legacy');
+  const rimR = opts.scoreR ?? scoreRadius(rule);
+  const target = { x: rim[0], y: rim[1], z: rim[2] };
   let px = p0[0], py = p0[1], pz = p0[2];
   let vx = v0[0], vy = v0[1], vz = v0[2];
   let closest = Math.hypot(px - rim[0], py - rim[1], pz - rim[2]);
@@ -84,7 +80,14 @@ export function rolloutBall(p0, v0, opts = {}) {
     if (py > res.apex) res.apex = py;
     const dd = Math.hypot(px - rim[0], py - rim[1], pz - rim[2]);
     if (dd < closest) closest = dd;
-    if (prevZ > rim[2] && pz <= rim[2]) {
+    if (rule === 'hoop') {
+      const crossing = downwardCrossing(prevX, prevY, prevZ, [px, py, pz], target);
+      if (crossing) {
+        return { ...res, crossed: true, cross: crossing.point, offset: crossing.offset,
+          miss: crossing.offset, scored: crossing.offset < rimR, closest, steps: k + 1, vCross: [vx, vy, vz] };
+      }
+      if (py <= rim[1] && vy <= 0) { res.steps = k + 1; break; }
+    } else if (prevZ > rim[2] && pz <= rim[2]) {
       const f = (prevZ - rim[2]) / (prevZ - pz);
       const cx = prevX + f * (px - prevX), cy = prevY + f * (py - prevY);
       res.crossed = true;
@@ -98,7 +101,7 @@ export function rolloutBall(p0, v0, opts = {}) {
     }
     // Drag only rescales v, and the deck only rescales vz, so vz never changes
     // sign: once it is moving away from the plane it can never come back.
-    if (pz > rim[2] && vz >= 0) { res.steps = k + 1; break; }
+    if (rule === 'legacy' && pz > rim[2] && vz >= 0) { res.steps = k + 1; break; }
     if (Math.abs(px) > C.BOUNDS.x || pz < C.BOUNDS.zBack || pz > C.BOUNDS.zFront) { res.steps = k + 1; break; }
   }
   res.closest = closest;
@@ -122,7 +125,7 @@ function dirFrom(elev, az) {
 // gravity integration.
 //
 //   ballPos   release point (the ball's position on the release step)
-//   rimPos    target (defaults to the hoop centre); the plane is z = rimPos[2]
+//   rimPos    target (defaults to the hoop centre)
 //   opts.elevation   fix the launch elevation (rad); otherwise the
 //                    minimum-speed elevation is found by golden section
 //   opts.baseVel     carrier velocity added to the launch (the fly's own v)
@@ -153,7 +156,8 @@ export function solveBallisticRelease(ballPos, rimPos = HOOP_P, opts = {}) {
       const v = [base[0] + sp * dir[0], base[1] + sp * dir[1], base[2] + sp * dir[2]];
       const r = rolloutBall(ballPos, v, rollOpts);
       if (!r.crossed) return { r, v, e: null };
-      return { r, v, e: [r.cross[0] - rim[0], r.cross[1] - rim[1]] };
+      const axis = opts.rule === 'hoop' ? 2 : 1;
+      return { r, v, e: [r.cross[0] - rim[0], r.cross[axis] - rim[axis]] };
     };
 
     let cur = resid(az, s);
@@ -326,7 +330,8 @@ export const DEFAULT_GAINS = Object.freeze({
 });
 
 export function makeAnalyticPolicy(gainsIn = {}) {
-  const G = { ...DEFAULT_GAINS, ...gainsIn };
+  const rule = checkRule(gainsIn.rule ?? 'legacy');
+  const G = { ...DEFAULT_GAINS, ...gainsIn, rule };
   const stats = { releases: [], lastPlan: null };
 
   function attitude(s, pitchDes, yawDes, out) {
@@ -403,9 +408,9 @@ export function makeAnalyticPolicy(gainsIn = {}) {
 
     if (aiming && rimDist >= G.minShotDist) {
       // Release check FIRST, on the exact attitude legStep will use this step.
-      const plan = solveReleaseImpulse(s.ball, s.flyV, s.f, s.u);
+      const plan = solveReleaseImpulse(s.ball, s.flyV, s.f, s.u, { rule });
       stats.lastPlan = plan;
-      if (plan.scored && plan.offset < SCORE_R - G.releaseMargin && plan.miss < SCORE_R - G.releaseMargin) {
+      if (plan.scored && plan.offset < scoreRadius(rule) - G.releaseMargin && plan.miss < scoreRadius(rule) - G.releaseMargin) {
         out[3] = -1;
         out[4] = plan.shot;
         // keep flying level-ish on the release step
@@ -459,11 +464,13 @@ const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
 
 // Run any obs->act policy on N consecutive starts from makeRng(seed) (the same
 // protocol tools/train.mjs uses) and measure every release against the sim.
-export function evaluateController(policyFn, { seed = 77777, episodes = 200, allowLocked = false } = {}) {
+export function evaluateController(policyFn, { seed = 77777, episodes = 200, rule = policyFn.gains?.rule ?? 'legacy', allowLocked = false } = {}) {
   if (seed === LOCKED_SEED && !allowLocked) {
     throw new Error(`seed ${LOCKED_SEED} is the locked final held-out seed; use a dev seed (77777 / 4242)`);
   }
-  const env = makeEnv(makeRng(1));
+  checkBanks([[seed, episodes]]);
+  if (policyFn.gains?.rule && policyFn.gains.rule !== rule) throw new Error('Analytic rule mismatch');
+  const env = makeEnv(makeRng(1), rule);
   const rng = makeRng(seed);
   const act = new Float64Array(C.ACT);
   const h = C.HOOP;
@@ -473,15 +480,13 @@ export function evaluateController(policyFn, { seed = 77777, episodes = 200, all
     reset(env, rng);
     let pending = null;        // release awaiting its rim-plane crossing
     let epShots = 0, epFirstScored = false;
-    for (let n = 0; n < C.EPISODE_STEPS; n++) {
+    for (;;) {
       const wasHolding = env.holding;
-      policyFn(observe(env), act);
+      if (env.k < C.EPISODE_STEPS) policyFn(observe(env), act);
       const fin = step(env, act);
       if (wasHolding && !env.holding) {
-        const f = env.fly.p;
-        const rd = Math.hypot(f[0] - h.x, f[1] - h.y, f[2] - h.z);
-        relDist.push(rd);
-        relSpeed.push(Math.hypot(env.ball.v[0], env.ball.v[1], env.ball.v[2]));
+        relDist.push(env.release.rimDist);
+        relSpeed.push(env.release.speed);
         if (pending) rimMiss.push(pending.closest);
         pending = { closest: Infinity, first: epShots === 0 };
         epShots++;
@@ -490,9 +495,8 @@ export function evaluateController(policyFn, { seed = 77777, episodes = 200, all
         const b = env.ball.p;
         const dd = Math.hypot(b[0] - h.x, b[1] - h.y, b[2] - h.z);
         if (dd < pending.closest) pending.closest = dd;
-        if (env.ballPrevZ > h.z && b[2] <= h.z) {
-          // the sim tests the end-of-step point; report the same number
-          rimMiss.push(Math.hypot(b[0] - h.x, b[1] - h.y));
+        if (rule === 'hoop' ? env.crossing : env.ballPrevZ > h.z && b[2] <= h.z) {
+          rimMiss.push(env.crossing?.offset ?? Math.hypot(b[0] - h.x, b[1] - h.y));
           if (pending.first && env.scored) epFirstScored = true;
           pending = null;
         }
@@ -509,7 +513,7 @@ export function evaluateController(policyFn, { seed = 77777, episodes = 200, all
   }
   const ci = wilson(scored, episodes);
   return {
-    seed, episodes,
+    rule, seed, episodes, makes: scored,
     scoringRate: scored / episodes,
     ci95: ci,
     pickupRate: pickup / episodes,
@@ -537,20 +541,21 @@ function main() {
   const episodes = Number(argVal('episodes', 200));
   const jsonPath = argVal('json', null);
   const t0 = performance.now();
-  const policy = makeAnalyticPolicy();
+  const rule = checkRule(argVal('rule', 'legacy'));
+  const policy = makeAnalyticPolicy({ rule });
   const r = evaluateController(policy, { seed, episodes });
   const ms = performance.now() - t0;
 
   // a solver sanity line: the BVP at a canonical 6 m jump shot
-  const demo = solveBallisticRelease([0, C.HOOP.y - 0.3, C.HOOP.z + 6], HOOP_P);
+  const demo = solveBallisticRelease([0, C.HOOP.y - 0.3, C.HOOP.z + 6], HOOP_P, { rule });
   const pct = (x) => `${(100 * x).toFixed(1)}%`;
-  console.log(`analytic damped-ballistic baseline | obs-only controller | seed ${seed} | N=${episodes} | ${(ms / 1000).toFixed(2)} s`);
+  console.log(`analytic damped-ballistic baseline | rule=${rule} makes=${r.makes}/${episodes} | obs-only controller | seed ${seed} | N=${episodes} | ${(ms / 1000).toFixed(2)} s`);
   console.log(`  scoring        ${pct(r.scoringRate)}  (95% Wilson CI ${pct(r.ci95[0])} - ${pct(r.ci95[1])})`);
   console.log(`  pickup         ${pct(r.pickupRate)}`);
   console.log(`  shots/ep       ${r.shotsPerEpisode.toFixed(2)}   first-shot accuracy ${pct(r.firstShotAccuracy)}`);
   console.log(`  release dist   mean ${r.meanReleaseDist.toFixed(2)} m  (min ${r.minReleaseDist.toFixed(2)} m, SHOT_MIN_DIST ${C.SHOT_MIN_DIST} m)`);
   console.log(`  release speed  mean ${r.meanReleaseSpeed.toFixed(2)} m/s`);
-  console.log(`  rim miss       mean ${r.meanRimMiss.toFixed(3)} m in-plane at crossing (swish radius ${SCORE_R.toFixed(3)} m)`);
+  console.log(`  rim miss       mean ${r.meanRimMiss.toFixed(3)} m in-plane at crossing (swish radius ${scoreRadius(rule).toFixed(3)} m)`);
   console.log(`  mean return    ${r.meanReturn.toFixed(1)}`);
   console.log(`  BVP @6 m: v=[${demo.v.map((x) => x.toFixed(3)).join(', ')}] |v|=${demo.speed.toFixed(3)} m/s ` +
               `elev=${(demo.elevation * 180 / Math.PI).toFixed(1)} deg miss=${demo.miss.toExponential(1)} m ` +

@@ -47,7 +47,7 @@ export function makeEnv(rng, rule = 'legacy') {
     landed: false,
     landedFor: 0,
     reward: 0,
-    shots: 0,
+    shots: 0, release: null,
     pickup: false,
     justReleased: false,
     shotBonus: 0,
@@ -83,6 +83,7 @@ export function reset(env, rng = env.rng) {
   env.landedFor = 0;
   env.reward = 0;
   env.shots = 0;
+  env.release = null;
   env.pickup = false;
   env.justReleased = false;
   env.shotBonus = 0;
@@ -314,6 +315,7 @@ function legStep(env, act) {
     const h = C.HOOP;
     const rimDist = dist(fly.p[0], fly.p[1], fly.p[2], h.x, h.y, h.z);
     const miss = env.rule === 'hoop' ? hoopMiss(ball.p, ball.v) : shotMiss(grip, ball.v, [h.x, h.y, h.z]);
+    env.release = { rimDist, speed: Math.hypot(...ball.v), miss };
     env.shotBonus = rimDist >= C.SHOT_MIN_DIST
       ? C.SHOT_BONUS_MAX * Math.max(0, 1 - miss / C.SHOT_MISS_SCALE)
       : 0;
