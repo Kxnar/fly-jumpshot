@@ -418,26 +418,99 @@ class TestAuditBrainSelfTest(unittest.TestCase):
         self.assertEqual(acts["grab"], [1, 5])
         self.assertEqual(acts["push"], [2, 4])
 
-    def test_audit_cli_json_output_schema(self):
+    def test_audit_cli_json_and_markdown_exports(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             v1_path, v2_path = self._build_v1_and_v2_fixtures(tmpdir)
-            res = subprocess.run(
-                [sys.executable, AUDIT_BRAIN_PY, "--json", v1_path, v2_path],
+
+            # 1. --json - writes JSON to stdout
+            res_stdout = subprocess.run(
+                [sys.executable, AUDIT_BRAIN_PY, "--json", "-", v1_path, v2_path],
                 capture_output=True,
                 text=True,
                 check=False,
             )
-            self.assertEqual(res.returncode, 0, msg=res.stderr)
-            payload = json.loads(res.stdout)
+            self.assertEqual(res_stdout.returncode, 0, msg=res_stdout.stderr)
+            payload = json.loads(res_stdout.stdout)
             self.assertIsInstance(payload, list)
             self.assertEqual(len(payload), 2)
             for rep in payload:
                 for key in (
-                    "path", "name", "meta", "k1", "k2", "channels", "domains",
-                    "m1_untyped", "m2_untyped", "sign1", "sign2", "edges",
-                    "visual", "act_real_counts", "mod_reach", "dom_m2_real", "svd",
+                    "path", "name", "meta", "metadata_check", "k1", "k2", "nParams",
+                    "channels", "domains", "m1_untyped", "m2_untyped", "sign1", "sign2",
+                    "dale", "edges", "degrees", "visual", "sensory_any_reach",
+                    "act_real_counts", "mod_reach", "dom_m2_real", "bilateral", "svd",
                 ):
                     self.assertIn(key, rep)
+                self.assertTrue(rep["metadata_check"]["valid"])
+                self.assertIn("dense_density", rep["edges"])
+                self.assertIn("top32_density", rep["edges"])
+                for deg_key in ("m1_out_dense", "m1_out_top32", "m2_in_dense", "m2_in_top32"):
+                    for qk in ("min", "p25", "median", "p75", "max", "mean"):
+                        self.assertIn(qk, rep["degrees"][deg_key])
+
+            # 2. --json <file> --markdown writes JSON file and prints Markdown tables to stdout
+            out_json = os.path.join(tmpdir, "sub", "audit_summary.json")
+            res_both = subprocess.run(
+                [sys.executable, AUDIT_BRAIN_PY, "--json", out_json, "--markdown", v1_path, v2_path],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_both.returncode, 0, msg=res_both.stderr)
+            self.assertTrue(os.path.isfile(out_json))
+            with open(out_json, "r", encoding="utf-8") as fh:
+                file_payload = json.load(fh)
+            self.assertEqual(len(file_payload), 2)
+            self.assertIn("### 1. Overview & Parameter Budget", res_both.stdout)
+            self.assertIn("### 4. Spectral Norm, Effective Rank", res_both.stdout)
+            self.assertIn("`v1_buggy.json`", res_both.stdout)
+            self.assertIn("`v2_clean.json`", res_both.stdout)
+
+    def test_audit_quantiles_dale_ratios_and_metadata_validation(self):
+        q = audit_brain.quantiles_summary([10, 20, 30, 40, 50])
+        self.assertEqual(q["min"], 10.0)
+        self.assertEqual(q["p25"], 20.0)
+        self.assertEqual(q["median"], 30.0)
+        self.assertEqual(q["p75"], 40.0)
+        self.assertEqual(q["max"], 50.0)
+        self.assertEqual(q["mean"], 30.0)
+
+        bad_meta = audit_brain.validate_metadata({"source": "unknown", "license": "MIT"})
+        self.assertFalse(bad_meta["valid"])
+        self.assertEqual(len(bad_meta["issues"]), 3)
+
+        good_meta = audit_brain.validate_metadata({
+            "source": "MaleCNS v1.0, Berg et al., Cell 189(18):5504-5526, 2026",
+            "license": "CC-BY 4.0",
+        })
+        self.assertTrue(good_meta["valid"])
+        self.assertEqual(good_meta["issues"], [])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            v1_path, _ = self._build_v1_and_v2_fixtures(tmpdir)
+            r1 = audit_brain.audit_one(v1_path)
+            # In v1_buggy: m1[0] is exc (row sum 1.0), m1[1] is inh (row sum 2.2)
+            self.assertAlmostEqual(r1["dale"]["w12_dense_exc_weight"], 1.0, places=6)
+            self.assertAlmostEqual(r1["dale"]["w12_dense_inh_weight"], 2.2, places=6)
+            self.assertAlmostEqual(r1["dale"]["w12_dense_ei_weight_ratio"], 1.0 / 2.2, places=6)
+            # Exact nParams formula: 26 + 2*k1 + 2*k2 + sum(act lens) + 2*5
+            expected_nparams = 26 + 2 * 2 + 2 * 4 + sum(r1["act_total_counts"].values()) + 10
+            self.assertEqual(r1["nParams"], expected_nparams)
+
+    def test_svd_erank_sq_and_participation_ratio_math(self):
+        if np is None:
+            st = audit_brain.svd_stats(None)
+            self.assertIsNone(st["erank_sq"])
+            self.assertIsNone(st["participation_ratio"])
+            return
+        # Diagonal matrix with singular values [2, 2, 0] -> s^2 = [4, 4, 0]
+        # p2 = [0.5, 0.5] -> erank_sq = exp(ln 2) = 2.0; PR = (8^2) / (16 + 16) = 2.0
+        M = np.diag([2.0, 2.0, 0.0])
+        st = audit_brain.svd_stats(M)
+        self.assertAlmostEqual(st["sigma_max"], 2.0, places=9)
+        self.assertAlmostEqual(st["erank"], 2.0, places=9)
+        self.assertAlmostEqual(st["erank_sq"], 2.0, places=9)
+        self.assertAlmostEqual(st["participation_ratio"], 2.0, places=9)
 
     def test_audit_shipped_brain_json(self):
         if not os.path.exists(BRAIN_JSON):
@@ -445,10 +518,25 @@ class TestAuditBrainSelfTest(unittest.TestCase):
         rep = audit_brain.audit_one(BRAIN_JSON)
         self.assertEqual(rep["k1"], 256)
         self.assertEqual(rep["k2"], 512)
-        self.assertIn("CC-BY 4.0", str(rep["meta"].get("license", "")))
-        self.assertIn("MaleCNS v1.0", str(rep["meta"].get("source", "")))
+        self.assertTrue(rep["metadata_check"]["valid"])
         self.assertEqual(rep["m2_untyped"], [0])
         self.assertEqual(rep["visual"]["m2_real_top32"], 15)
+        if HAS_NODE:
+            js_code = (
+                "import { readFileSync } from 'node:fs';"
+                "import { compileBrain } from './src/brain.js';"
+                "const b = compileBrain(JSON.parse(readFileSync('brain.json', 'utf8')));"
+                "console.log(b.nParams);"
+            )
+            res = subprocess.run(
+                ["node", "--input-type=module", "-e", js_code],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stderr)
+            self.assertEqual(rep["nParams"], int(res.stdout.strip()))
 
 
 @unittest.skipUnless(HAS_NUMPY_PYARROW, "requires numpy and pyarrow")
