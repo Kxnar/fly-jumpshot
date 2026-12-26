@@ -92,15 +92,15 @@ describe('Review Section 7 regression tests (Bugs 1-8)', () => {
       trained: null,
       liveProvenance: { source: 'in-browser-cem', opt: 'cem', seed: 7, iters: 15, eliteSuccessRate: 0.25 },
     });
-    assert.equal(exported.successRate, null);
-    assert.equal(exported.pickupRate, null);
-    assert.equal(exported.shotsPerEpisode, null);
+    assert.equal('successRate' in exported, false);
+    assert.equal('pickupRate' in exported, false);
+    assert.equal('shotsPerEpisode' in exported, false);
     assert.equal(exported.seed, 7);
     assert.equal(exported.iters, 15);
     assert.equal(exported.eliteSuccessRate, 0.25);
-    assert.equal(exported.heldOut, null);
+    assert.equal('heldOut' in exported, false);
 
-    // Passing stale oldTrained alongside a new worker apply must still leave unevaluated metrics empty
+    // Passing stale oldTrained alongside a new worker apply must still leave unevaluated metrics absent
     const applied = mod.buildWorkerAppliedPayload({
       kind: 'cns',
       brain: fakeBrain,
@@ -108,11 +108,11 @@ describe('Review Section 7 regression tests (Bugs 1-8)', () => {
       workerResult: { kind: 'cns', params: [1, 2, 3, 4], iter: 20, eliteSucc: 0.3, seed: 7 },
       previousTrained: oldTrained,
     });
-    assert.equal(applied.successRate, null);
+    assert.equal('successRate' in applied, false);
     assert.equal(applied.seed, 7);
     assert.equal(applied.iters, 20);
     assert.equal(applied.eliteSuccessRate, 0.3);
-    assert.equal(applied.heldOut, null);
+    assert.equal('heldOut' in applied, false);
   });
 
   it('Bug 4: release distance is measured immediately before step(), not after movement', () => {

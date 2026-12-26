@@ -96,6 +96,7 @@
   <div id="hud">
     <div class="big" id="hudTitle">loading&hellip;</div>
     <div class="sub" id="hudSub"></div>
+    <div class="sub" id="hudRule"></div>
   </div>
   <div id="toast"></div>
   <div id="banner"><div>loading MaleCNS brain &mdash; <b>brain.json</b></div></div>
@@ -119,6 +120,10 @@
 
   <fieldset>
     <legend>mode</legend>
+    <div class="row" style="margin-bottom:6px">
+      <button id="hoopRule">hoop</button>
+      <button id="legacyRule">legacy target</button>
+    </div>
     <div class="row">
       <button id="mBrain" aria-pressed="true">watch brain</button>
       <button id="mFly">fly it</button>
@@ -138,7 +143,7 @@
       <tr><td class="k">pickup</td><td id="sPickup">-</td></tr>
       <tr><td class="k">dist to rim</td><td id="sDist">-</td></tr>
       <tr><td class="k">shots</td><td id="sShots">-</td></tr>
-      <tr><td class="k">last shot miss</td><td id="sMiss">-</td></tr>
+      <tr><td class="k">crossing offset</td><td id="sMiss">-</td></tr>
       <tr><td class="k">scored</td><td id="sScore">-</td></tr>
       <tr><td class="k">return</td><td id="sRet">-</td></tr>
     </table>

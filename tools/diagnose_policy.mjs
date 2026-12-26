@@ -14,14 +14,16 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as C from '../src/config.js';
+import { checkRule, weightsRule } from '../src/rule.js';
 import { makeEnv, makeRng, reset, observe, step } from '../src/sim.js';
 import { gain, squash, shuffleBrainRaw } from '../src/brain.js';
-import { makeBrain } from '../src/factory.js';
+import { makeBrain, brainOptions } from '../src/factory.js';
 import { wilsonCI95, mcnemarExactTest, mean, median } from '../src/stats.js';
 import { loadBrainJSON, BRAIN_PATH } from './brainfile.mjs';
-import { startSeed } from './evalkit.mjs';
+import { startSeed, LOCKED_EVAL_SEEDS } from './evalkit.mjs';
 
 export const LOCKED_SEED = 900001;
+export const LOCKED_SEEDS = LOCKED_EVAL_SEEDS;
 
 // Partition of all 26 observations into 11 semantic groups, matching observe() in src/sim.js.
 export const INPUT_GROUPS = Object.freeze([
@@ -134,11 +136,12 @@ export function verifyLesionFidelity(ctrl, params) {
 }
 
 // Run N episodes on deterministic startSeed(seed, e) starts and classify outcomes.
-export function evaluatePolicyDetailed(fn, { seed = 77777, episodes = 500, allowLocked = false } = {}) {
-  if (seed === LOCKED_SEED && !allowLocked) {
-    throw new Error(`Refusing to run diagnostics on locked final evaluation seed ${LOCKED_SEED}; pass --allow-locked only for final eval`);
+export function evaluatePolicyDetailed(fn, { seed = 77777, episodes = 500, rule = 'legacy', allowLocked = false } = {}) {
+  rule = checkRule(rule);
+  if (LOCKED_SEEDS.includes(Number(seed)) && !allowLocked) {
+    throw new Error(`Refusing to run diagnostics on locked final evaluation seed ${seed}; pass --allow-locked only for final eval`);
   }
-  const env = makeEnv(makeRng(0));
+  const env = makeEnv(makeRng(0), rule);
   const act = new Float64Array(C.ACT);
   const scoredMask = new Uint8Array(episodes);
   let makes = 0, cleanMakes = 0, pickups = 0, totalShots = 0, totalRet = 0;
@@ -159,26 +162,35 @@ export function evaluatePolicyDetailed(fn, { seed = 77777, episodes = 500, allow
     let validRangeShot = false;
     let dunkShot = false;
     let lastRelDist = NaN;
-    for (let t = 0; t < C.EPISODE_STEPS; t++) {
-      fn(observe(env), act);
+    for (let t = 0; ; t++) {
+      if (t < C.EPISODE_STEPS) fn(observe(env), act);
       const prevShots = env.shots;
-      const fx = env.fly.p[0], fy = env.fly.p[1], fz = env.fly.p[2];
+      const px = env.ball.p[0], py = env.ball.p[1], pz = env.ball.p[2];
       const done = step(env, act);
       if (env.shots > prevShots) {
-        const dRim = Math.hypot(fx - C.HOOP.x, fy - C.HOOP.y, fz - C.HOOP.z);
+        const dRim = env.release ? env.release.rimDist
+          : Math.hypot(env.fly.p[0] - C.HOOP.x, env.fly.p[1] - C.HOOP.y, env.fly.p[2] - C.HOOP.z);
         lastRelDist = dRim;
         releaseDists.push(dRim);
         if (dRim >= C.SHOT_MIN_DIST) validRangeShot = true;
         else dunkShot = true;
       }
-      if (done) break;
+      if (done) {
+        if (env.scored && rule === 'legacy') {
+          const dz = env.ball.p[2] - pz;
+          const frac = dz !== 0 ? (C.HOOP.z - pz) / dz : 1;
+          const ix = px + frac * (env.ball.p[0] - px);
+          const iy = py + frac * (env.ball.p[1] - py);
+          if (Math.hypot(ix - C.HOOP.x, iy - C.HOOP.y) < C.HOOP.r - C.BALL_R) cleanMakes++;
+        }
+        break;
+      }
     }
     if (env.scored) {
       makes++;
       scoredMask[e] = 1;
       taxonomy.scored++;
-      const rimOff = Math.hypot(env.ball.p[0] - C.HOOP.x, env.ball.p[1] - C.HOOP.y);
-      if (rimOff < C.HOOP.r - C.BALL_R) cleanMakes++;
+      if (rule === 'hoop') cleanMakes++;
       if (Number.isFinite(lastRelDist)) makeReleaseDists.push(lastRelDist);
     } else if (!env.pickup) {
       taxonomy.no_pickup++;
@@ -201,6 +213,7 @@ export function evaluatePolicyDetailed(fn, { seed = 77777, episodes = 500, allow
   const ci = wilsonCI95(makes, episodes);
   const cleanCi = wilsonCI95(cleanMakes, episodes);
   return {
+    rule,
     seed,
     episodes,
     makes,
@@ -253,7 +266,7 @@ function makeMask(len, indices) {
 }
 
 // Estimate readout sensitivity |w_eff| * rms(h2) on a quick rollout so we can rank active m2 drivers cleanly.
-function measureM2ActivitySensitivity(brain, params, seed, episodes = 40) {
+function measureM2ActivitySensitivity(brain, params, seed, episodes = 40, rule = 'legacy') {
   const eff = precomputeEffective(brain, params);
   const { k1, k2, wsPtr, wsIdx, wsVal, ePtr, eMid, eJ, eW, m2Order, nDrivers, sign1, sign2, acts, oOut } = brain;
   const { gs, b1, g1, b2, g2, w, b } = eff;
@@ -284,11 +297,11 @@ function measureM2ActivitySensitivity(brain, params, seed, episodes = 40) {
     }
     return squash(zOut, out);
   };
-  const env = makeEnv(makeRng(0)), act = new Float64Array(C.ACT);
+  const env = makeEnv(makeRng(0), rule), act = new Float64Array(C.ACT);
   for (let e = 0; e < episodes; e++) {
     reset(env, makeRng(startSeed(seed, e)));
-    for (let t = 0; t < C.EPISODE_STEPS; t++) {
-      fn(observe(env), act);
+    for (let t = 0; ; t++) {
+      if (t < C.EPISODE_STEPS) fn(observe(env), act);
       if (step(env, act)) break;
     }
   }
@@ -305,6 +318,7 @@ function measureM2ActivitySensitivity(brain, params, seed, episodes = 40) {
 
 export function runLesionStudy(weightsPath, {
   brainPath = BRAIN_PATH,
+  rule: ruleOverride = undefined,
   seed = 77777,
   episodes = 500,
   allowLocked = false,
@@ -315,13 +329,9 @@ export function runLesionStudy(weightsPath, {
 } = {}) {
   const t0 = Date.now();
   const w = JSON.parse(readFileSync(weightsPath, 'utf8'));
+  const rule = weightsRule(w, ruleOverride ?? undefined);
   const raw = loadBrainJSON(brainPath);
-  const ctrl = makeBrain(w.kind, raw, {
-    encoder: w.encoder,
-    inputMode: w.inputMode,
-    dropM2: w.dropM2,
-    shuffleSeed: w.shuffle?.seed,
-  });
+  const ctrl = makeBrain(w.kind, raw, brainOptions(w));
   const params = Float64Array.from(w.params);
   if (params.length !== ctrl.nParams) {
     throw new Error(`weights ${weightsPath} have ${params.length} params, brain expects ${ctrl.nParams}`);
@@ -334,16 +344,17 @@ export function runLesionStudy(weightsPath, {
     ? shuffleBrainRaw(raw, w.shuffle?.seed ?? 1)
     : raw;
 
-  const baseRes = evaluatePolicyDetailed(bindLesioned(brain, params), { seed, episodes, allowLocked });
+  const evalOpts = { seed, episodes, rule, allowLocked };
+  const baseRes = evaluatePolicyDetailed(bindLesioned(brain, params), evalOpts);
   if (progress) {
-    console.error(`[${w.kind}] intact baseline: ${baseRes.makes}/${episodes} (${(100 * baseRes.rate).toFixed(1)}%)`);
+    console.error(`[${w.kind} rule=${rule}] intact baseline: ${baseRes.makes}/${episodes} (${(100 * baseRes.rate).toFixed(1)}%)`);
   }
 
   // 1. Semantic input groups + single critical observables
   const inputGroups = [];
   for (const grp of [...INPUT_GROUPS, ...KEY_SINGLE_OBS]) {
     const fn = bindLesioned(brain, params, { silenceObs: makeMask(C.OBS, grp.indices) });
-    const res = evaluatePolicyDetailed(fn, { seed, episodes, allowLocked });
+    const res = evaluatePolicyDetailed(fn, evalOpts);
     inputGroups.push({
       id: grp.id,
       label: grp.label,
@@ -364,7 +375,7 @@ export function runLesionStudy(weightsPath, {
   const randRng = makeRng(20261226);
   for (const [sc, idxs] of [...scGroups.entries()].sort((a, b) => b[1].length - a[1].length)) {
     const fn = bindLesioned(brain, params, { silenceM1: makeMask(brain.k1, idxs) });
-    const res = evaluatePolicyDetailed(fn, { seed, episodes, allowLocked });
+    const res = evaluatePolicyDetailed(fn, evalOpts);
     // Size-matched random control (when count >= 5)
     let randomControl = null;
     if (idxs.length >= 5 && randomDraws > 0) {
@@ -377,7 +388,7 @@ export function runLesionStudy(weightsPath, {
           const tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp;
         }
         const rFn = bindLesioned(brain, params, { silenceM1: makeMask(brain.k1, pool.slice(0, idxs.length)) });
-        const rRes = evaluatePolicyDetailed(rFn, { seed, episodes, allowLocked });
+        const rRes = evaluatePolicyDetailed(rFn, evalOpts);
         randDrops.push(rRes.rate - baseRes.rate);
         randRates.push(rRes.rate);
       }
@@ -408,7 +419,7 @@ export function runLesionStudy(weightsPath, {
     }
     if (!idxs.length) continue;
     const fn = bindLesioned(brain, params, { silenceM1: makeMask(brain.k1, idxs) });
-    const res = evaluatePolicyDetailed(fn, { seed, episodes, allowLocked });
+    const res = evaluatePolicyDetailed(fn, evalOpts);
     modPopulations.push({
       modality: effRaw.channels[m],
       count: idxs.length,
@@ -426,7 +437,7 @@ export function runLesionStudy(weightsPath, {
       const idxs = [];
       for (let i = 0; i < signs.length; i++) if ((signs[i] > 0 ? 1 : -1) === wantSign) idxs.push(i);
       const fn = bindLesioned(brain, params, { [key]: makeMask(signs.length, idxs) });
-      const res = evaluatePolicyDetailed(fn, { seed, episodes, allowLocked });
+      const res = evaluatePolicyDetailed(fn, evalOpts);
       dalePopulations.push({
         id: `${layer}_${polName}`,
         layer,
@@ -444,7 +455,7 @@ export function runLesionStudy(weightsPath, {
   for (let idxPos = 0; idxPos < m1Indices.length; idxPos++) {
     const i = m1Indices[idxPos];
     const fn = bindLesioned(brain, params, { silenceM1: makeMask(brain.k1, [i]) });
-    const res = evaluatePolicyDetailed(fn, { seed, episodes, allowLocked });
+    const res = evaluatePolicyDetailed(fn, evalOpts);
     const cmp = compareLesion(baseRes, res);
     m1Single.push({
       index: i,
@@ -460,7 +471,7 @@ export function runLesionStudy(weightsPath, {
   }
   m1Single.sort((a, b) => a.deltaRate - b.deltaRate || a.index - b.index);
 
-  // Aggregate single-m1 impact by superclass (checks whether individual VP neurons carry more causal weight!)
+  // Aggregate single-m1 impact by superclass
   const m1SingleBySuperclass = {};
   for (const row of m1Single) {
     const sc = row.superclass || 'unknown';
@@ -482,7 +493,7 @@ export function runLesionStudy(weightsPath, {
   }).sort((a, b) => b.meanDrop - a.meanDrop);
 
   // 6. Top-K active m2 driver single-neuron-type lesions (ranked by |w_eff| * rms(h2))
-  const m2Sens = measureM2ActivitySensitivity(brain, params, seed, Math.min(40, episodes));
+  const m2Sens = measureM2ActivitySensitivity(brain, params, seed, Math.min(40, episodes), rule);
   const activeM2 = [];
   for (let q = 0; q < brain.nDrivers; q++) {
     const j = brain.m2Order[q];
@@ -500,7 +511,7 @@ export function runLesionStudy(weightsPath, {
   const m2Single = [];
   for (const { j, score } of topM2List) {
     const fn = bindLesioned(brain, params, { silenceM2: makeMask(brain.k2, [j]) });
-    const res = evaluatePolicyDetailed(fn, { seed, episodes, allowLocked });
+    const res = evaluatePolicyDetailed(fn, evalOpts);
     m2Single.push({
       index: j,
       type: raw.m2[j].type,
@@ -516,6 +527,7 @@ export function runLesionStudy(weightsPath, {
   const { scoredMask: _dropMask, ...baselineSummary } = baseRes;
   return {
     weightsPath,
+    rule,
     kind: w.kind,
     brainName: ctrl.name,
     nParams: ctrl.nParams,
@@ -550,10 +562,13 @@ function fmtDelta(x) { const s = (100 * x).toFixed(1); return x > 0 ? `+${s}%` :
 function fmtP(p) { return p < 1e-4 ? '<1e-4' : p.toFixed(4); }
 
 export function formatMarkdownComparison(cns, shuf) {
+  const rule = cns.rule ?? cns.baseline?.rule ?? 'legacy';
   const lines = [];
-  lines.push('# Causal Lesion Study: MaleCNS v2 Connectome vs Shuffled Null');
+  lines.push(`# Causal Lesion Study (${rule} rule): MaleCNS v2 Connectome vs Shuffled Null`);
   lines.push('');
-  lines.push(`Evaluated on **N = ${cns.episodes} episodes** on development seed \`${cns.seed}\` (locked evaluation seed \`900001\` untouched). Unlesioned \`bindLesioned()\` fidelity verified against \`src/brain.js:bindParams()\` (\`max|diff| = ${cns.maxFidelityDiff.toExponential(1)}\`).`);
+  lines.push(`Evaluated on **N = ${cns.episodes} episodes** on development seed \`${cns.seed}\` under \`--rule ${rule}\` (locked evaluation seeds \`900001\` and \`731946217\` untouched). Unlesioned \`bindLesioned()\` fidelity verified against \`src/brain.js:bindParams()\` (\`max|diff| = ${cns.maxFidelityDiff.toExponential(1)}\`). Silencing clamps \`h1[i] = 0\` or \`h2[j] = 0\` directly (activation silencing, not input-only cutting).`);
+  lines.push('');
+  lines.push('> **Interpretation note:** In the full shuffle control (\`cns-shuffled\`), \`W_sens_m1\` is also rewired, so visual observables land on non-\`visual_projection\` cell types. Concentrating causal sensitivity in \`visual_projection\` under \`cns\` shows that the connectome policy routes control through its biological visual pathway; it does **not** demonstrate a scoring-rate advantage over shuffled wiring (both achieve the same intact make rate).');
   lines.push('');
   lines.push('## 1. Intact Baselines & Failure Taxonomy');
   lines.push('');
@@ -598,6 +613,13 @@ export function formatMarkdownComparison(cns, shuf) {
       const rb = b.randomControl ? fmtDelta(b.randomControl.meanDeltaRate) : 'n/a';
       lines.push(`| \`${a.superclass}\` (${a.count}) | ${fmtDelta(a.deltaRate)} (${a.makes}/${a.episodes}) | ${ra} | ${fmtDelta(b.deltaRate)} (${b.makes}/${b.episodes}) | ${rb} |`);
     }
+  } else {
+    lines.push('| `m1` superclass (count) | Makes | Δ scoring | Rand-size mean Δ |');
+    lines.push('|---|---:|---:|---:|');
+    for (const a of cns.m1Superclasses) {
+      const ra = a.randomControl ? fmtDelta(a.randomControl.meanDeltaRate) : 'n/a';
+      lines.push(`| \`${a.superclass}\` (${a.count}) | ${a.makes}/${a.episodes} | ${fmtDelta(a.deltaRate)} | ${ra} |`);
+    }
   }
 
   lines.push('');
@@ -614,6 +636,11 @@ export function formatMarkdownComparison(cns, shuf) {
       const a = cns.dalePopulations[i], b = shuf.dalePopulations[i];
       lines.push(`| Dale \`${a.id}\` (${a.count}) | ${a.makes}/${a.episodes} | ${fmtDelta(a.deltaRate)} | ${b.makes}/${b.episodes} | ${fmtDelta(b.deltaRate)} |`);
     }
+  } else {
+    lines.push('| Population (count) | Makes | Δ scoring |');
+    lines.push('|---|---:|---:|');
+    for (const a of cns.modPopulations) lines.push(`| modality \`${a.modality}\` (${a.count}) | ${a.makes}/${a.episodes} | ${fmtDelta(a.deltaRate)} |`);
+    for (const a of cns.dalePopulations) lines.push(`| Dale \`${a.id}\` (${a.count}) | ${a.makes}/${a.episodes} | ${fmtDelta(a.deltaRate)} |`);
   }
 
   lines.push('');
@@ -636,6 +663,12 @@ export function formatMarkdownComparison(cns, shuf) {
     for (const a of cns.m1SingleSummary.bySuperclass) {
       const b = byScShuf.get(a.superclass);
       lines.push(`| \`${a.superclass}\` (${a.count}) | ${fmtPct(a.meanDrop)} | ${fmtPct(a.maxDrop)} | ${a.nDropGe1Pct} / ${a.nSigP05} | ${fmtPct(b.meanDrop)} | ${fmtPct(b.maxDrop)} | ${b.nDropGe1Pct} / ${b.nSigP05} |`);
+    }
+  } else {
+    lines.push('| Superclass (n) | Mean drop | Max drop | ≥1% / p<0.05 |');
+    lines.push('|---|---:|---:|---:|');
+    for (const a of cns.m1SingleSummary.bySuperclass) {
+      lines.push(`| \`${a.superclass}\` (${a.count}) | ${fmtPct(a.meanDrop)} | ${fmtPct(a.maxDrop)} | ${a.nDropGe1Pct} / ${a.nSigP05} |`);
     }
   }
 
@@ -673,6 +706,7 @@ if (isMain) {
 
   const episodes = Number(opt('eval', 500));
   const seed = Number(opt('seed', 77777));
+  const ruleOverride = opt('rule', undefined);
   const brainPath = opt('brain-file', BRAIN_PATH);
   const allowLocked = has('allow-locked');
   const randomDraws = Number(opt('random-draws', 5));
@@ -681,17 +715,29 @@ if (isMain) {
   const jsonOut = opt('json', null);
   const mdOut = opt('markdown', null);
 
+  const fromJsonIdx = args.indexOf('--from-json');
   const cmpIdx = args.indexOf('--compare');
   let cnsRep = null, shufRep = null;
-  if (cmpIdx >= 0) {
+  if (fromJsonIdx >= 0) {
+    const j1 = args[fromJsonIdx + 1], j2 = args[fromJsonIdx + 2];
+    if (!j1) { console.error('usage: --from-json <cns.json> [shuf.json]'); process.exit(2); }
+    const d1 = JSON.parse(readFileSync(j1, 'utf8'));
+    cnsRep = d1.cns ?? d1;
+    if (j2 && !j2.startsWith('--')) {
+      const d2 = JSON.parse(readFileSync(j2, 'utf8'));
+      shufRep = d2.shuffled ?? d2.cns ?? d2;
+    } else {
+      shufRep = d1.shuffled ?? null;
+    }
+  } else if (cmpIdx >= 0) {
     const p1 = args[cmpIdx + 1], p2 = args[cmpIdx + 2];
     if (!p1 || !p2) { console.error('usage: --compare <weights-cns.json> <weights-shuffled.json>'); process.exit(2); }
-    cnsRep = runLesionStudy(p1, { brainPath, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
-    shufRep = runLesionStudy(p2, { brainPath, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
+    cnsRep = runLesionStudy(p1, { brainPath, rule: ruleOverride, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
+    shufRep = runLesionStudy(p2, { brainPath, rule: ruleOverride, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
   } else {
     const p1 = args.find((a) => !a.startsWith('--'));
-    if (!p1) { console.error('usage: node tools/diagnose_policy.mjs <weights.json> [--eval 500 --seed 77777]'); process.exit(2); }
-    cnsRep = runLesionStudy(p1, { brainPath, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
+    if (!p1) { console.error('usage: node tools/diagnose_policy.mjs <weights.json> [--rule legacy|hoop] [--eval 500 --seed 77777]'); process.exit(2); }
+    cnsRep = runLesionStudy(p1, { brainPath, rule: ruleOverride, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
   }
 
   const md = formatMarkdownComparison(cnsRep, shufRep);

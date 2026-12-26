@@ -30,7 +30,8 @@ import { homedir } from 'node:os';
 
 import * as C from '../src/config.js';
 import { makeEnv, makeRng, observe, step, reset } from '../src/sim.js';
-import { makeBrain, brainOptions } from '../src/factory.js';
+import { weightsRule } from '../src/rule.js';
+import { brainOptions, makeBrain } from '../src/factory.js';
 import { loadBrainJSON } from './brainfile.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -406,8 +407,8 @@ export async function launchHeadlessChrome({ width = 960, height = 540, cacheRoo
 
 // --- Deterministic made-shot selection ---------------------------------------
 
-export function simulateSeed(brain, params, seed) {
-  const env = makeEnv(makeRng(seed));
+export function simulateSeed(brain, params, seed, rule = 'legacy') {
+  const env = makeEnv(makeRng(seed), rule);
   reset(env, env.rng);
   const act = new Float64Array(C.ACT);
   const h = C.HOOP;
@@ -418,17 +419,17 @@ export function simulateSeed(brain, params, seed) {
   let apexY = 0;
   let scoreStep = -1;
 
-  for (let k = 0; k < C.EPISODE_STEPS; k++) {
+  for (let k = 0; ; k++) {
     const prevHolding = env.holding;
     const prevShots = env.shots;
-    const preFlyX = env.fly.p[0], preFlyY = env.fly.p[1], preFlyZ = env.fly.p[2];
-    brain.forward(params, observe(env), act);
+    if (k < C.EPISODE_STEPS) brain.forward(params, observe(env), act);
     const over = step(env, act);
 
     if (!prevHolding && env.holding && pickupStep < 0) pickupStep = k + 1;
-    if (env.shots > prevShots && releaseStep < 0) {
+    if (env.shots > prevShots) {
       releaseStep = k + 1;
-      releaseDist = Math.hypot(preFlyX - h.x, preFlyY - h.y, preFlyZ - h.z);
+      releaseDist = env.release.rimDist;
+      apexY = 0;
     }
     if (releaseStep >= 0 && env.ball.p[1] > apexY) apexY = env.ball.p[1];
     if (env.scored) {
@@ -439,7 +440,7 @@ export function simulateSeed(brain, params, seed) {
   }
 
   return {
-    seed,
+    seed, rule, crossing: env.crossing,
     scored: env.scored,
     pickup: env.pickup,
     shots: env.shots,
@@ -449,13 +450,13 @@ export function simulateSeed(brain, params, seed) {
     flightSteps: (releaseStep >= 0 && scoreStep >= 0) ? (scoreStep - releaseStep) : 0,
     releaseDist,
     apexY,
-    rimOffset: Math.hypot(env.ball.p[0] - h.x, env.ball.p[1] - h.y),
+    rimOffset: rule === 'hoop' ? env.crossing?.offset ?? Infinity : Math.hypot(env.ball.p[0] - h.x, env.ball.p[1] - h.y),
   };
 }
 
-export function findBestMadeShot(brain, params, { seedStart = 1000, maxSeeds = 500, exactSeed = null } = {}) {
+export function findBestMadeShot(brain, params, { seedStart = 1000, maxSeeds = 500, exactSeed = null, rule = 'legacy' } = {}) {
   if (exactSeed !== null) {
-    const res = simulateSeed(brain, params, exactSeed);
+    const res = simulateSeed(brain, params, exactSeed, rule);
     if (!res.scored) {
       throw new Error(`Forced --seed ${exactSeed} did not score (pickup=${res.pickup}, shots=${res.shots})`);
     }
@@ -465,7 +466,7 @@ export function findBestMadeShot(brain, params, { seedStart = 1000, maxSeeds = 5
   const candidates = [];
   const limit = seedStart + maxSeeds;
   for (let s = seedStart; s < limit; s++) {
-    const r = simulateSeed(brain, params, s);
+    const r = simulateSeed(brain, params, s, rule);
     if (!r.scored || !r.pickup) continue;
     if (r.releaseDist < C.SHOT_MIN_DIST) continue;
     if (r.shots !== 1) continue;
@@ -536,7 +537,8 @@ async function main() {
     throw new Error(`Invalid --cam '${cam}' (expected chase, sideline, or broadcast)`);
   }
 
-  const defaultWRel = DEFAULT_WEIGHTS[kind];
+  const defaultWRel = kind === 'cns' && args.rule !== 'legacy'
+    ? 'weights-hoop-pilot.json' : DEFAULT_WEIGHTS[kind];
   const weightsPath = args.weights
     ? resolve(String(args.weights))
     : (defaultWRel ? join(REPO_ROOT, defaultWRel) : null);
@@ -548,9 +550,8 @@ async function main() {
   }
 
   const weightsData = JSON.parse(readFileSync(weightsPath, 'utf8'));
-  if (weightsData.kind && weightsData.kind !== kind) {
-    throw new Error(`Expected ${kind} weights in ${weightsPath}, received ${weightsData.kind}`);
-  }
+  const rule = weightsRule(weightsData, args.rule);
+  if (weightsData.kind !== kind) throw new Error(`Expected ${kind} weights, received ${weightsData.kind}`);
   const needsBrain = kind !== 'mlp';
   const brainJson = needsBrain ? loadBrainJSON() : null;
   const brain = makeBrain(kind, brainJson, brainOptions(weightsData));
@@ -564,7 +565,7 @@ async function main() {
   const params = Float64Array.from(weightsData.params);
 
   // 1. Deterministically select a clean made jump shot before launching Chromium.
-  const shot = findBestMadeShot(brain, params, { seedStart, maxSeeds, exactSeed });
+  const shot = findBestMadeShot(brain, params, { seedStart, maxSeeds, exactSeed, rule });
 
   // 2. Serve repo + optional custom weights override on 127.0.0.1:0.
   const extraRoutes = {};
@@ -586,7 +587,7 @@ async function main() {
     const { cdp, consoleErrors, pageErrors } = browser;
 
     const url = `${srv.baseUrl}/?controller=${encodeURIComponent(kind)}` +
-      `&cam=${encodeURIComponent(cam)}&seed=${shot.seed}&manual=1${weightsQuery}`;
+      `&cam=${encodeURIComponent(cam)}&seed=${shot.seed}&manual=1&rule=${rule}${weightsQuery}`;
     await cdp.send('Page.navigate', { url });
     await cdp.waitForCondition('window.__fly && window.__fly.ready === true', { timeoutMs: 20000 });
 
@@ -607,7 +608,7 @@ async function main() {
     frameFiles.push(await captureFrame(frameIdx++, 0));
 
     // Step deterministically until the shot scores, then capture celebratory hold frames.
-    const maxTotalSteps = C.EPISODE_STEPS + holdFrames + 5;
+    const maxTotalSteps = shot.scoreStep + holdFrames;
     let holdLeft = -1;
     for (let s = 0; s < maxTotalSteps; s++) {
       const state = await cdp.evalValue('window.__fly.stepOnce()');
@@ -615,6 +616,10 @@ async function main() {
       frameFiles.push(await captureFrame(frameIdx++, tSec));
 
       if (scoreFrameIdx < 0 && state.scored) {
+        if (state.rule !== rule || s + 1 !== shot.scoreStep ||
+            (rule === 'hoop' && Math.abs(state.crossing.offset - shot.rimOffset) > 1e-9)) {
+          throw new Error('Browser score disagrees with simulator');
+        }
         scoreFrameIdx = frameIdx - 1;
         holdLeft = holdFrames;
       } else if (holdLeft > 0) {
@@ -635,9 +640,7 @@ async function main() {
       );
     }
 
-    // Hero keyframe: right on the swish moment (1 frame after SCORE triggers so
-    // the full orange-amber arc, ball dropping into the rim, golden rim glow,
-    // expanding swish ring, and SCORE banner are all crisp in one frame).
+    // The first hold frame displays the same crossing, with the toast visible.
     const heroIdx = Math.min(frameFiles.length - 1, scoreFrameIdx + 1);
     const heroFramePath = frameFiles[heroIdx];
 
@@ -715,7 +718,7 @@ async function main() {
 
     const summary = {
       ok: true,
-      controller: kind,
+      controller: kind, rule,
       weights: weightsPath,
       camera: cam,
       viewport: { width, height, fps },
@@ -727,6 +730,7 @@ async function main() {
         flightSteps: shot.flightSteps,
         releaseDistM: Number(shot.releaseDist.toFixed(2)),
         apexYM: Number(shot.apexY.toFixed(2)),
+        crossing: shot.crossing,
         rimOffsetM: Number(shot.rimOffset.toFixed(3)),
       },
       capture: {

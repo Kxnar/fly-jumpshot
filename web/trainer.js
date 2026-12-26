@@ -39,7 +39,7 @@ self.onmessage = async (ev) => {
       brain = makeBrain(msg.kind ?? 'cns', msg.json ?? null, msg.options ?? {});
       const rng = makeRng(msg.seed ?? 1);
       const pop = msg.pop ?? 32;
-      envs = Array.from({ length: pop }, () => makeEnv(makeRng(0)));
+      envs = Array.from({ length: pop }, () => makeEnv(makeRng(0), msg.rule));
       epRngs = envs.map(() => makeRng(0));
       cem = makeCEM(rng, brain, { pop });
       self.postMessage({ type: 'ready', nParams: brain.nParams, pop, summary: brain.summary() });

@@ -1,0 +1,18 @@
+# Horizontal hoop comparison
+
+This protocol is separate from the archived vertical-target experiments. It applies only to `rule=hoop`. The primary outcome is makes per 500 starts, including failed pickups and episodes without a release. The horizontal test in [the README](../README.md) is fixed. A make requires a downward crossing with interpolated centre offset below 0.53 m. No reward, release-distance or shot-count filter changes that label.
+
+## Starts and selection
+
+- The seed 1 pilot is development only. Its validation set is 100 starts from 4242. The analytic feasibility check on 4343 is also development only. Neither contributes a final training replicate.
+- Use the shipped graph with SHA-256 `3c819e6747ce6a6ec134063bcb0ee8970ece67991cfae92c2661b158a824b5c0` and the default reward settings. Use the same 26 observations, 5 actions, 140 decisions and passive flight completion for every arm.
+- Train `cns`, `cns-shuffled` and `mlp-matched` from scratch. Give each arm exactly the same development sweep of PPO learning rates 0.001 and 0.003 crossed with seeds 2 and 3. Each seed determines the initialization, exploration, training starts and, where applicable, the shuffle. Use the trainer's existing shuffled controller in `src/brain.js`. Keep every run, including failures to learn.
+- Each run uses 400 iterations of 64 fresh starts, 4 epochs, minibatches of 512, linear learning-rate decay to 10%, and all remaining PPO defaults. Validate deterministically on the same 100 starts from 4242 at iteration 0 and every 20 iterations. Keep the most makes, then greatest mean return, then earliest iteration. For each arm separately, choose the learning rate with the greatest sum of retained validation makes across both development seeds. Break ties by greater summed validation return, then lower rate. Write selections before final training.
+- Train five fresh paired seeds **21, 22, 23, 24, 25** per arm at its selected rate. Use the same budget, validation bank and checkpoint selection. No reseeding, exclusions, new sweeps or changes based on these runs. All training uses `--validation-only`.
+- Reserve **731946217** for the fresh final bank of 500 starts, numbered 0 through 499 using `startSeed`. Check stream intervals before running. Open it only after the complete 12-run development grid, frozen rate choices and all 15 final checkpoints are present. Evaluate each retained final policy once on that bank. Run the fixed observation-only analytic policy once on those same starts. It has no training seed, so repeating its result five times would add no information. Never use the old or reserved banks.
+
+## Reporting and execution
+
+Report all 15 counts, within-arm mean and sample standard deviation over the five rates, and paired differences by seed for connectome minus shuffled and connectome minus matched MLP. Report the analytic count separately. Treat the five seeds as the independent training replicates. The shared evaluation starts cannot support treating 2,500 episodes as independent draws. Make no claims about biological superiority from the pilot.
+
+Use `node tools/hoop_experiment.mjs --check` for configuration and resource checks only. Run `node tools/hoop_experiment.mjs --run` once in a clean checkout with a fresh `logs/hoop-comparison` destination. The launcher waits for the other scoring grid and its trainers to exit. It also checks available memory before starting each child. All files stay in that directory. A failed or incomplete stage stops the comparison. Preserve partial outputs and investigate before attempting recovery. Never silently omit a run or reopen an evaluated bank.

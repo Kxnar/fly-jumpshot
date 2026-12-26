@@ -47,10 +47,24 @@ describe('diagnose_policy lesion primitives', () => {
     assert.ok(cmp.mcnemar.pValue < 1e-3);
   });
 
-  it('refuses locked evaluation seed 900001 unless allowLocked is true', () => {
+  it('refuses locked evaluation seeds 900001 and 731946217 unless allowLocked is true', () => {
     const ctrl = makeBrain('cns', raw);
     const fn = bindLesioned(ctrl.brain, Float64Array.from(wCns.params));
     assert.throws(() => evaluatePolicyDetailed(fn, { seed: LOCKED_SEED, episodes: 5 }), /locked/i);
+    assert.throws(() => evaluatePolicyDetailed(fn, { seed: 731946217, episodes: 5 }), /locked/i);
+  });
+
+  it('runLesionStudy works under --rule hoop on weights-hoop-pilot.json', () => {
+    const rep = runLesionStudy(new URL('../weights-hoop-pilot.json', import.meta.url).pathname, {
+      rule: 'hoop', seed: 4242, episodes: 10, randomDraws: 1, m2TopK: 2, allM1: false,
+    });
+    assert.equal(rep.rule, 'hoop');
+    assert.equal(rep.episodes, 10);
+    assert.ok(rep.baseline.makes >= 5, `expected hoop pilot to score on validation smoke check, got ${rep.baseline.makes}/10`);
+    assert.equal(rep.baseline.cleanMakes, rep.baseline.makes);
+    const md = formatMarkdownComparison(rep, null);
+    assert.ok(md.includes('hoop rule'));
+    assert.ok(md.includes('visual_projection'));
   });
 
   it('runLesionStudy quick smoke run produces valid structured report and markdown', () => {
