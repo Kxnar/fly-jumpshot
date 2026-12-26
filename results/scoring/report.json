@@ -1,0 +1,1146 @@
+{
+  "node": "v26.14.0",
+  "brainHash": "3c819e6747ce6a6ec134063bcb0ee8970ece67991cfae92c2661b158a824b5c0",
+  "testSeed": 610246,
+  "starts": 5000,
+  "seeds": [
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "search": {
+    "episodes": 64,
+    "epochs": 4,
+    "minibatch": 512,
+    "lr": 0.003,
+    "lrFinal": 0.00030000000000000003,
+    "criticLr": 0.001,
+    "logStd": -0.5,
+    "gamma": 0.99,
+    "lambda": 0.95,
+    "entropy": 0,
+    "targetKl": 0.03,
+    "iters": 400
+  },
+  "rows": [
+    {
+      "kind": "cns",
+      "seed": 11,
+      "params": 2231,
+      "iter": 380,
+      "trainSeconds": 850.675,
+      "paramsHash": "7e54f03e73e54e6f42336c8d5eab2426c19da0d887db0a01ee7350524decda13",
+      "makes": 4273,
+      "starts": 5000,
+      "rate": 0.8546,
+      "ci95": [
+        0.8445568177305836,
+        0.8640987080558442
+      ],
+      "releases": 4448,
+      "perRelease": 0.9606564748201439,
+      "pickups": 4449,
+      "meanReturn": 89.91004831790788,
+      "clean": 3210,
+      "cleanRate": 0.642,
+      "cleanCi95": [
+        0.6286070104462294,
+        0.6551749541946978
+      ],
+      "cleanFromRange": 3195,
+      "endClean": 3319,
+      "changed": 403,
+      "meanAbsOffsetDelta": 0.05655644556430351,
+      "maxAbsOffsetDelta": 0.24055934061845574,
+      "meanXYShift": 0.09802136350636971,
+      "release": {
+        "median": 4.579761600278022,
+        "min": 3.7520752891299534,
+        "max": 6.314248534132954,
+        "fromRange": 4246,
+        "shareFromRange": 0.9936812543880178
+      },
+      "ballRelease": {
+        "median": 5.13853373715065,
+        "min": 4.216303167635458,
+        "max": 6.680318197519783,
+        "fromRange": 4273,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "cns",
+      "seed": 12,
+      "params": 2231,
+      "iter": 400,
+      "trainSeconds": 1256.002,
+      "paramsHash": "519fb46be0955489dfaa339d0b6ff4b4d16cefa760db8ab771b6deedb275805e",
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 6045,
+      "perRelease": 0,
+      "pickups": 4989,
+      "meanReturn": 24.30197014093721,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "cns",
+      "seed": 13,
+      "params": 2231,
+      "iter": 380,
+      "trainSeconds": 487.158,
+      "paramsHash": "928109feb0e10a1db45c4feb3b96de775fc855ca1f93eb169e5c0b542780c0d5",
+      "makes": 4870,
+      "starts": 5000,
+      "rate": 0.974,
+      "ci95": [
+        0.9692117966270657,
+        0.9780603952025078
+      ],
+      "releases": 4870,
+      "perRelease": 1,
+      "pickups": 4870,
+      "meanReturn": 101.65923230277592,
+      "clean": 4033,
+      "cleanRate": 0.8066,
+      "cleanCi95": [
+        0.7954184468051251,
+        0.8173107810745104
+      ],
+      "cleanFromRange": 4033,
+      "endClean": 4182,
+      "changed": 209,
+      "meanAbsOffsetDelta": 0.021965691304067902,
+      "maxAbsOffsetDelta": 0.1135161974062654,
+      "meanXYShift": 0.041044669177995846,
+      "release": {
+        "median": 4.831455087781743,
+        "min": 4.277255272689192,
+        "max": 5.252243264451789,
+        "fromRange": 4870,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.7847501297048,
+        "min": 5.208616161654574,
+        "max": 6.217212945818212,
+        "fromRange": 4870,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "cns",
+      "seed": 14,
+      "params": 2231,
+      "iter": 400,
+      "trainSeconds": 406.482,
+      "paramsHash": "432661203ce0d9265a779035bb92f2af65a9083990719283dde158302af4169d",
+      "makes": 4614,
+      "starts": 5000,
+      "rate": 0.9228,
+      "ci95": [
+        0.915072797359692,
+        0.9298780100359697
+      ],
+      "releases": 4782,
+      "perRelease": 0.9648682559598495,
+      "pickups": 4861,
+      "meanReturn": 96.9090291664823,
+      "clean": 3316,
+      "cleanRate": 0.6632,
+      "cleanCi95": [
+        0.6499788932124493,
+        0.6761705196706445
+      ],
+      "cleanFromRange": 3310,
+      "endClean": 3197,
+      "changed": 315,
+      "meanAbsOffsetDelta": 0.04406850670633609,
+      "maxAbsOffsetDelta": 0.23892700978921577,
+      "meanXYShift": 0.06090406531549728,
+      "release": {
+        "median": 4.685822150496143,
+        "min": 3.674887556548323,
+        "max": 5.693257704730217,
+        "fromRange": 4585,
+        "shareFromRange": 0.993714781100997
+      },
+      "ballRelease": {
+        "median": 5.570879714729191,
+        "min": 4.305030001232769,
+        "max": 6.560818425312971,
+        "fromRange": 4614,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "cns",
+      "seed": 15,
+      "params": 2231,
+      "iter": 400,
+      "trainSeconds": 619.589,
+      "paramsHash": "b7da51333ed8b7c0a0d603b344939b81c350caa7b2b19a9f90c3faff3145a474",
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 16487,
+      "perRelease": 0,
+      "pickups": 4947,
+      "meanReturn": 23.679032074250546,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "cns-shuffled",
+      "seed": 11,
+      "params": 2231,
+      "iter": 400,
+      "trainSeconds": 1014.553,
+      "paramsHash": "7b0d9fa83e015f4b6bf23c71152af4f4e6073629c941b2cc38170766171f9d8f",
+      "makes": 4878,
+      "starts": 5000,
+      "rate": 0.9756,
+      "ci95": [
+        0.9709443126581159,
+        0.9795254224350174
+      ],
+      "releases": 4881,
+      "perRelease": 0.9993853718500307,
+      "pickups": 4881,
+      "meanReturn": 100.93468072688756,
+      "clean": 4449,
+      "cleanRate": 0.8898,
+      "cleanCi95": [
+        0.8808191448758257,
+        0.8981823327089166
+      ],
+      "cleanFromRange": 4449,
+      "endClean": 4191,
+      "changed": 302,
+      "meanAbsOffsetDelta": 0.02801806209945449,
+      "maxAbsOffsetDelta": 0.20362473880961363,
+      "meanXYShift": 0.042546489350412636,
+      "release": {
+        "median": 5.004040383109069,
+        "min": 4.225469285017474,
+        "max": 6.435572977735428,
+        "fromRange": 4878,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 4.731107622016152,
+        "min": 3.974774156986895,
+        "max": 6.069281861806192,
+        "fromRange": 4877,
+        "shareFromRange": 0.9997949979499795
+      }
+    },
+    {
+      "kind": "cns-shuffled",
+      "seed": 12,
+      "params": 2231,
+      "iter": 400,
+      "trainSeconds": 758.758,
+      "paramsHash": "188e83a1840ac8cf226a419c04e4074689b4741f35b5a07adca45ad518576f94",
+      "makes": 4989,
+      "starts": 5000,
+      "rate": 0.9978,
+      "ci95": [
+        0.9960645504871152,
+        0.9987710973879097
+      ],
+      "releases": 4993,
+      "perRelease": 0.9991988784298017,
+      "pickups": 4993,
+      "meanReturn": 104.43095188947726,
+      "clean": 4362,
+      "cleanRate": 0.8724,
+      "cleanCi95": [
+        0.8628650915087811,
+        0.8813631030847487
+      ],
+      "cleanFromRange": 4362,
+      "endClean": 4355,
+      "changed": 47,
+      "meanAbsOffsetDelta": 0.02929397562297045,
+      "maxAbsOffsetDelta": 0.21585817452472672,
+      "meanXYShift": 0.05994787776461972,
+      "release": {
+        "median": 6.104103149560138,
+        "min": 4.040105858438139,
+        "max": 8.065616823530048,
+        "fromRange": 4989,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.934716165597092,
+        "min": 3.8577846383250973,
+        "max": 7.860227700410892,
+        "fromRange": 4986,
+        "shareFromRange": 0.9993986770895971
+      }
+    },
+    {
+      "kind": "cns-shuffled",
+      "seed": 13,
+      "params": 2231,
+      "iter": 380,
+      "trainSeconds": 568.555,
+      "paramsHash": "b73cf9d67a822c9e7a021f22b4473b9ea1befcfcd58dc41d057c599363218f1e",
+      "makes": 4948,
+      "starts": 5000,
+      "rate": 0.9896,
+      "ci95": [
+        0.9863881641026269,
+        0.9920600745466543
+      ],
+      "releases": 4955,
+      "perRelease": 0.9985872855701312,
+      "pickups": 4955,
+      "meanReturn": 103.63857653504917,
+      "clean": 4502,
+      "cleanRate": 0.9004,
+      "cleanCi95": [
+        0.8917893237807535,
+        0.9083958779250718
+      ],
+      "cleanFromRange": 4496,
+      "endClean": 4397,
+      "changed": 205,
+      "meanAbsOffsetDelta": 0.040271999260903316,
+      "maxAbsOffsetDelta": 0.1834936803221855,
+      "meanXYShift": 0.06488677999576464,
+      "release": {
+        "median": 4.793667429933292,
+        "min": 3.8547953054317072,
+        "max": 5.562478266223891,
+        "fromRange": 4942,
+        "shareFromRange": 0.9987873888439773
+      },
+      "ballRelease": {
+        "median": 5.432568241164779,
+        "min": 4.518729459875028,
+        "max": 6.220672304943021,
+        "fromRange": 4948,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "cns-shuffled",
+      "seed": 14,
+      "params": 2231,
+      "iter": 380,
+      "trainSeconds": 431.784,
+      "paramsHash": "f6b0bd7d90f69a5b48bdac0885811172ba9a7eb634d0f38379bf2d0cebaab250",
+      "makes": 4875,
+      "starts": 5000,
+      "rate": 0.975,
+      "ci95": [
+        0.9702940832438008,
+        0.9789765731254975
+      ],
+      "releases": 4875,
+      "perRelease": 1,
+      "pickups": 4875,
+      "meanReturn": 101.75975255404788,
+      "clean": 3957,
+      "cleanRate": 0.7914,
+      "cleanCi95": [
+        0.7799161068273045,
+        0.8024364600485135
+      ],
+      "cleanFromRange": 3957,
+      "endClean": 3544,
+      "changed": 493,
+      "meanAbsOffsetDelta": 0.05492691314281102,
+      "maxAbsOffsetDelta": 0.21384213481619652,
+      "meanXYShift": 0.07327456093881411,
+      "release": {
+        "median": 4.822193793897048,
+        "min": 4.32712704555728,
+        "max": 5.575029526171087,
+        "fromRange": 4875,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.35837980960355,
+        "min": 4.832578420352773,
+        "max": 6.0133286014625185,
+        "fromRange": 4875,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "cns-shuffled",
+      "seed": 15,
+      "params": 2231,
+      "iter": 400,
+      "trainSeconds": 679.878,
+      "paramsHash": "2742a9185a12aae802b07fe3c83a046b58c93f8b035bf0fb29f33cd5cf1e3c2d",
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 12363,
+      "perRelease": 0,
+      "pickups": 4996,
+      "meanReturn": 25.386545214044684,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "mlp",
+      "seed": 11,
+      "params": 773,
+      "iter": 400,
+      "trainSeconds": 325.551,
+      "paramsHash": "26d6a5f3f16a96b67242bbc7bc53b016a1d7414500e9685a941777e2084b569f",
+      "makes": 1993,
+      "starts": 5000,
+      "rate": 0.3986,
+      "ci95": [
+        0.3851115357315011,
+        0.41224415994040037
+      ],
+      "releases": 4989,
+      "perRelease": 0.39947885347765083,
+      "pickups": 4987,
+      "meanReturn": 68.97894001152935,
+      "clean": 85,
+      "cleanRate": 0.017,
+      "cleanCi95": [
+        0.013769835859113387,
+        0.020971791453789572
+      ],
+      "cleanFromRange": 85,
+      "endClean": 49,
+      "changed": 36,
+      "meanAbsOffsetDelta": 0.05100436609716941,
+      "maxAbsOffsetDelta": 0.17783622142993416,
+      "meanXYShift": 0.06714587523595522,
+      "release": {
+        "median": 5.339909344520327,
+        "min": 4.70180449942974,
+        "max": 6.14580829954372,
+        "fromRange": 1993,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.191619519175045,
+        "min": 4.5842982220331185,
+        "max": 5.945978963915673,
+        "fromRange": 1993,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "mlp",
+      "seed": 12,
+      "params": 773,
+      "iter": 400,
+      "trainSeconds": 218.256,
+      "paramsHash": "73f9ac3ab706d8c167239809432c596a6fda8bdbeb47d7f5c72c4356e569ccaa",
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 8499,
+      "perRelease": 0,
+      "pickups": 4983,
+      "meanReturn": 26.528281964174727,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "mlp",
+      "seed": 13,
+      "params": 773,
+      "iter": 400,
+      "trainSeconds": 138.686,
+      "paramsHash": "33389c721c86a73b4a57516ab6d5d76fca260495289bd415c94a7f2076016bcd",
+      "makes": 4988,
+      "starts": 5000,
+      "rate": 0.9976,
+      "ci95": [
+        0.9958094067868108,
+        0.998626548180269
+      ],
+      "releases": 4988,
+      "perRelease": 1,
+      "pickups": 4988,
+      "meanReturn": 105.91722638178544,
+      "clean": 4727,
+      "cleanRate": 0.9454,
+      "cleanCi95": [
+        0.9387535889522522,
+        0.951362517041191
+      ],
+      "cleanFromRange": 4727,
+      "endClean": 4388,
+      "changed": 339,
+      "meanAbsOffsetDelta": 0.041321279844378986,
+      "maxAbsOffsetDelta": 0.17773416378070175,
+      "meanXYShift": 0.06675196089391713,
+      "release": {
+        "median": 5.275297234095007,
+        "min": 4.166238325790758,
+        "max": 6.499412891020577,
+        "fromRange": 4988,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.143216464085203,
+        "min": 4.04930635524305,
+        "max": 6.3479700632243405,
+        "fromRange": 4988,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "mlp",
+      "seed": 14,
+      "params": 773,
+      "iter": 320,
+      "trainSeconds": 86.294,
+      "paramsHash": "e28a1ea63c79ac815590ce2db52d9270abc6cab3087b181c352f3858ac982bc0",
+      "makes": 4967,
+      "starts": 5000,
+      "rate": 0.9934,
+      "ci95": [
+        0.9907458855884145,
+        0.9952965183118209
+      ],
+      "releases": 4967,
+      "perRelease": 1,
+      "pickups": 4967,
+      "meanReturn": 105.43503268241108,
+      "clean": 4457,
+      "cleanRate": 0.8914,
+      "cleanCi95": [
+        0.8824733172665039,
+        0.8997257035817979
+      ],
+      "cleanFromRange": 4457,
+      "endClean": 3878,
+      "changed": 617,
+      "meanAbsOffsetDelta": 0.0788745694965914,
+      "maxAbsOffsetDelta": 0.3066260028065282,
+      "meanXYShift": 0.12543317247538993,
+      "release": {
+        "median": 4.915225885616455,
+        "min": 3.8873625707248514,
+        "max": 5.969160075412597,
+        "fromRange": 4963,
+        "shareFromRange": 0.9991946849204751
+      },
+      "ballRelease": {
+        "median": 5.005835933213718,
+        "min": 4.103556035479073,
+        "max": 6.023502070626719,
+        "fromRange": 4967,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "mlp",
+      "seed": 15,
+      "params": 773,
+      "iter": 380,
+      "trainSeconds": 104.439,
+      "paramsHash": "36f688a7f022dc7c7022ee988a476f3db08eeebab7aa39805771f7886a2b41b1",
+      "makes": 4975,
+      "starts": 5000,
+      "rate": 0.995,
+      "ci95": [
+        0.9926290246842813,
+        0.9966109224795139
+      ],
+      "releases": 4976,
+      "perRelease": 0.9997990353697749,
+      "pickups": 4976,
+      "meanReturn": 105.36642404674271,
+      "clean": 4648,
+      "cleanRate": 0.9296,
+      "cleanCi95": [
+        0.9221742696995989,
+        0.9363660965661917
+      ],
+      "cleanFromRange": 4648,
+      "endClean": 4483,
+      "changed": 185,
+      "meanAbsOffsetDelta": 0.042108316037282656,
+      "maxAbsOffsetDelta": 0.19233441539283158,
+      "meanXYShift": 0.0664308588295259,
+      "release": {
+        "median": 4.853331231763683,
+        "min": 4.074689844955878,
+        "max": 6.274714208295362,
+        "fromRange": 4975,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.696812295605447,
+        "min": 4.975092660666461,
+        "max": 6.949665789511793,
+        "fromRange": 4975,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "mlp-matched",
+      "seed": 11,
+      "params": 2245,
+      "iter": 400,
+      "trainSeconds": 167.224,
+      "paramsHash": "fa7b9f2d55a37a0660b1c1544af012a9d8525ab1c1558141220cfb7bbba56daf",
+      "makes": 4959,
+      "starts": 5000,
+      "rate": 0.9918,
+      "ci95": [
+        0.9888953126285139,
+        0.9939495480081618
+      ],
+      "releases": 4967,
+      "perRelease": 0.9983893698409503,
+      "pickups": 4967,
+      "meanReturn": 103.01223202303771,
+      "clean": 4447,
+      "cleanRate": 0.8894,
+      "cleanCi95": [
+        0.8804056922197436,
+        0.8977963995491085
+      ],
+      "cleanFromRange": 4447,
+      "endClean": 4380,
+      "changed": 87,
+      "meanAbsOffsetDelta": 0.02568763614265129,
+      "maxAbsOffsetDelta": 0.1275145434937662,
+      "meanXYShift": 0.04347376887806872,
+      "release": {
+        "median": 5.648477043830218,
+        "min": 5.004503294178315,
+        "max": 7.071588000680954,
+        "fromRange": 4959,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.932879889048705,
+        "min": 5.26735250748275,
+        "max": 7.287959971212435,
+        "fromRange": 4959,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "mlp-matched",
+      "seed": 12,
+      "params": 2245,
+      "iter": 400,
+      "trainSeconds": 206.719,
+      "paramsHash": "f452f9cec4306c00148616d67f86cc8e40c0f710c9602882cdffca9c991587ea",
+      "makes": 5000,
+      "starts": 5000,
+      "rate": 1,
+      "ci95": [
+        0.9992322698624194,
+        1
+      ],
+      "releases": 5000,
+      "perRelease": 1,
+      "pickups": 5000,
+      "meanReturn": 106.43516603193103,
+      "clean": 4342,
+      "cleanRate": 0.8684,
+      "cleanCi95": [
+        0.8587460797281686,
+        0.8774882567064618
+      ],
+      "cleanFromRange": 4342,
+      "endClean": 4511,
+      "changed": 179,
+      "meanAbsOffsetDelta": 0.04050861263661358,
+      "maxAbsOffsetDelta": 0.20883148283961586,
+      "meanXYShift": 0.0761511928767584,
+      "release": {
+        "median": 4.923525887180901,
+        "min": 4.08364301824801,
+        "max": 5.889111747485753,
+        "fromRange": 5000,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 4.819585865135618,
+        "min": 3.9082779903362046,
+        "max": 5.831221442087476,
+        "fromRange": 4998,
+        "shareFromRange": 0.9996
+      }
+    },
+    {
+      "kind": "mlp-matched",
+      "seed": 13,
+      "params": 2245,
+      "iter": 400,
+      "trainSeconds": 305.401,
+      "paramsHash": "fc0d36b0c7dbf96a1909dd8bb69705c4751a490d97c016343fb4b1d7bf3010ff",
+      "makes": 4930,
+      "starts": 5000,
+      "rate": 0.986,
+      "ci95": [
+        0.9823501526178953,
+        0.9889036136883764
+      ],
+      "releases": 4975,
+      "perRelease": 0.9909547738693467,
+      "pickups": 4975,
+      "meanReturn": 101.34680848883636,
+      "clean": 4112,
+      "cleanRate": 0.8224,
+      "cleanCi95": [
+        0.8115602896514651,
+        0.832744677955823
+      ],
+      "cleanFromRange": 4112,
+      "endClean": 4209,
+      "changed": 161,
+      "meanAbsOffsetDelta": 0.03311453596021886,
+      "maxAbsOffsetDelta": 0.13767525879147674,
+      "meanXYShift": 0.05683772927359495,
+      "release": {
+        "median": 5.207325055337389,
+        "min": 4.909886164368124,
+        "max": 5.795741569552458,
+        "fromRange": 4930,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.4562987833596495,
+        "min": 5.150278478871635,
+        "max": 6.016510578981335,
+        "fromRange": 4930,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "mlp-matched",
+      "seed": 14,
+      "params": 2245,
+      "iter": 320,
+      "trainSeconds": 134.5,
+      "paramsHash": "a56234fb216dbfbdbf6050ff9d0006689e85c9e047cfa6ef6492b70cf23e055e",
+      "makes": 4963,
+      "starts": 5000,
+      "rate": 0.9926,
+      "ci95": [
+        0.9898171986694128,
+        0.9946264335990428
+      ],
+      "releases": 4963,
+      "perRelease": 1,
+      "pickups": 4963,
+      "meanReturn": 105.34993264980295,
+      "clean": 4366,
+      "cleanRate": 0.8732,
+      "cleanCi95": [
+        0.8636892474280732,
+        0.8821377187972367
+      ],
+      "cleanFromRange": 4366,
+      "endClean": 4131,
+      "changed": 253,
+      "meanAbsOffsetDelta": 0.040674274622832345,
+      "maxAbsOffsetDelta": 0.15459671532365954,
+      "meanXYShift": 0.07515616521268291,
+      "release": {
+        "median": 4.986387671838972,
+        "min": 4.00269461264486,
+        "max": 6.60996429056507,
+        "fromRange": 4963,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.832670884946364,
+        "min": 4.933273100081306,
+        "max": 7.423291507740102,
+        "fromRange": 4963,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "mlp-matched",
+      "seed": 15,
+      "params": 2245,
+      "iter": 400,
+      "trainSeconds": 172.303,
+      "paramsHash": "2270bd9321acf35c92a154e6c4abcee05d84861e6df472e5dcdb8c103964ea10",
+      "makes": 4979,
+      "starts": 5000,
+      "rate": 0.9958,
+      "ci95": [
+        0.9935874720960507,
+        0.9972512466995245
+      ],
+      "releases": 4987,
+      "perRelease": 0.998395829155805,
+      "pickups": 4987,
+      "meanReturn": 103.2609943853988,
+      "clean": 4031,
+      "cleanRate": 0.8062,
+      "cleanCi95": [
+        0.7950101678865081,
+        0.8169196741772377
+      ],
+      "cleanFromRange": 4031,
+      "endClean": 3393,
+      "changed": 652,
+      "meanAbsOffsetDelta": 0.04671288642501073,
+      "maxAbsOffsetDelta": 0.22318898115079105,
+      "meanXYShift": 0.05873169543117094,
+      "release": {
+        "median": 5.26431198377024,
+        "min": 4.490933636042975,
+        "max": 5.697244726354411,
+        "fromRange": 4979,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.536941176273811,
+        "min": 4.72889542094271,
+        "max": 5.917444632202073,
+        "fromRange": 4979,
+        "shareFromRange": 1
+      }
+    },
+    {
+      "kind": "untrained",
+      "seed": 11,
+      "params": 2231,
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 0,
+      "perRelease": null,
+      "pickups": 0,
+      "meanReturn": -4.118288177508492,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "untrained",
+      "seed": 12,
+      "params": 2231,
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 0,
+      "perRelease": null,
+      "pickups": 0,
+      "meanReturn": -2.8095161877447383,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "untrained",
+      "seed": 13,
+      "params": 2231,
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 0,
+      "perRelease": null,
+      "pickups": 0,
+      "meanReturn": -2.454953548802333,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "untrained",
+      "seed": 14,
+      "params": 2231,
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 0,
+      "perRelease": null,
+      "pickups": 0,
+      "meanReturn": -2.7425096793446277,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "untrained",
+      "seed": 15,
+      "params": 2231,
+      "makes": 0,
+      "starts": 5000,
+      "rate": 0,
+      "ci95": [
+        0,
+        0.000767730137580694
+      ],
+      "releases": 0,
+      "perRelease": null,
+      "pickups": 0,
+      "meanReturn": -4.392982601696057,
+      "clean": 0,
+      "cleanRate": 0,
+      "cleanCi95": [
+        0,
+        0.000767730137580694
+      ],
+      "cleanFromRange": 0,
+      "endClean": 0,
+      "changed": 0,
+      "meanAbsOffsetDelta": null,
+      "maxAbsOffsetDelta": null,
+      "meanXYShift": null,
+      "release": null,
+      "ballRelease": null
+    },
+    {
+      "kind": "analytic",
+      "seed": null,
+      "params": 0,
+      "makes": 5000,
+      "starts": 5000,
+      "rate": 1,
+      "ci95": [
+        0.9992322698624194,
+        1
+      ],
+      "releases": 5000,
+      "perRelease": 1,
+      "pickups": 5000,
+      "meanReturn": 103.09792435428454,
+      "clean": 4531,
+      "cleanRate": 0.9062,
+      "cleanCi95": [
+        0.8978038724777847,
+        0.9139724235584449
+      ],
+      "cleanFromRange": 4531,
+      "endClean": 3362,
+      "changed": 1169,
+      "meanAbsOffsetDelta": 0.05748275761944775,
+      "maxAbsOffsetDelta": 0.2389167081177728,
+      "meanXYShift": 0.06570148412593113,
+      "release": {
+        "median": 6.170102358861088,
+        "min": 5.1435079164244915,
+        "max": 6.553117970333249,
+        "fromRange": 5000,
+        "shareFromRange": 1
+      },
+      "ballRelease": {
+        "median": 5.886780387755442,
+        "min": 4.819276929724022,
+        "max": 6.307823553518219,
+        "fromRange": 5000,
+        "shareFromRange": 1
+      }
+    }
+  ],
+  "summary": {
+    "cns": {
+      "mean": 0.55028,
+      "sd": 0.5041172006587357,
+      "median": 0.8546,
+      "ci95": [
+        -0.0756641789332162,
+        1.1762241789332162
+      ],
+      "percentile95": [
+        0.17092000000000002,
+        0.92964
+      ]
+    },
+    "cns-shuffled": {
+      "mean": 0.7876000000000001,
+      "sd": 0.44038748846896186,
+      "median": 0.9756,
+      "ci95": [
+        0.2407867103087138,
+        1.3344132896912864
+      ],
+      "percentile95": [
+        0.39292,
+        0.9915999999999998
+      ]
+    },
+    "mlp": {
+      "mean": 0.6769200000000001,
+      "sd": 0.458217428738803,
+      "median": 0.9934,
+      "ci95": [
+        0.10796791538552841,
+        1.2458720846144717
+      ],
+      "percentile95": [
+        0.27871999999999997,
+        0.99572
+      ]
+    },
+    "mlp-matched": {
+      "mean": 0.9932400000000001,
+      "sd": 0.005175712511336004,
+      "median": 0.9926,
+      "ci95": [
+        0.9868135041096214,
+        0.9996664958903788
+      ],
+      "percentile95": [
+        0.98912,
+        0.9970399999999999
+      ]
+    },
+    "pairedDifference": {
+      "mean": -0.23732000000000003,
+      "sd": 0.42767105583614146,
+      "median": -0.052200000000000024,
+      "ci95": [
+        -0.7683437531055297,
+        0.2937037531055296
+      ],
+      "percentile95": [
+        -0.62288,
+        -0.016680000000000028
+      ]
+    }
+  },
+  "paired": {
+    "meanDiff": -0.23732000000000003,
+    "pValue": 0.125,
+    "nPerm": 32,
+    "exact": true
+  }
+}

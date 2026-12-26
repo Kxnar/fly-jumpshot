@@ -1,6 +1,10 @@
 // Shared by the trainer and the checkers: episode numbering, proof that training
 // and evaluation starts do not overlap, and a little linear algebra.
 
+import { BALL_R, HOOP, SHOT_MIN_DIST } from '../src/config.js';
+import { quantileSorted } from '../src/stats.js';
+import { makeEnv, makeRng, runEpisode } from '../src/sim.js';
+
 const STEP = 0x6d2b79f5;      // makeRng's state increment (mulberry32)
 const DRAWS = 6;              // random numbers reset() takes per episode
 
@@ -85,4 +89,90 @@ export function wilson(k, n, z = 1.96) {
   const mid = (p + z * z / (2 * n)) / d;
   const half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
   return [Math.max(0, mid - half), Math.min(1, mid + half)];
+}
+
+// Secondary geometry only. The legacy simulator tests the end point. Interpolate
+// x and y to the crossing of the vertical plane z = HOOP.z.
+export function offsetsAtRim(before, after) {
+  if (!(before[2] > HOOP.z && after[2] <= HOOP.z)) throw new Error('Missing forward crossing');
+  const t = (HOOP.z - before[2]) / (after[2] - before[2]);
+  const x = before[0] + t * (after[0] - before[0]);
+  const y = before[1] + t * (after[1] - before[1]);
+  return {
+    crossing: Math.hypot(x - HOOP.x, y - HOOP.y),
+    end: Math.hypot(after[0] - HOOP.x, after[1] - HOOP.y),
+    shift: Math.hypot(after[0] - x, after[1] - y),
+  };
+}
+
+const distance = (p) => Math.hypot(p[0] - HOOP.x, p[1] - HOOP.y, p[2] - HOOP.z);
+function releaseStats(ds) {
+  if (!ds.length) return null;
+  ds.sort((a, b) => a - b);
+  const fromRange = ds.reduce((n, d) => n + Number(d >= SHOT_MIN_DIST), 0);
+  return {
+    median: quantileSorted(ds, 0.5),
+    min: ds[0],
+    max: ds.at(-1),
+    fromRange,
+    shareFromRange: fromRange / ds.length,
+  };
+}
+
+// Count every start under the legacy vertical-target rule, including failures
+// to pick up. Releases can exceed starts.
+export function replay(policy, [base, n]) {
+  if (!Number.isInteger(base) || !Number.isSafeInteger(n) || n <= 0 || n * DRAWS > 2 ** 32) {
+    throw new Error('Expected an integer seed and a positive number of distinct starts');
+  }
+  const env = makeEnv(makeRng(0), 'legacy');
+  const before = new Float64Array(3);
+  const flyDistances = [], ballDistances = [];
+  let flyDist, ballDist;
+  // runEpisode calls the policy immediately before step. The last held
+  // state of a made shot is the state on its release step, even after retries.
+  function trace(obs, act) {
+    before.set(env.ball.p);
+    policy(obs, act);
+    if (env.holding && act[3] < 0) {
+      flyDist = distance(env.fly.p);
+      ballDist = distance(before);
+    }
+  }
+  const clearance = HOOP.r - BALL_R;
+  let clean = 0, cleanFromRange = 0, endClean = 0, changed = 0;
+  let absDelta = 0, maxDelta = 0, shift = 0;
+  let makes = 0, releases = 0, pickups = 0, reward = 0;
+  for (let e = 0; e < n; e++) {
+    flyDist = ballDist = NaN;
+    const r = runEpisode(env, trace, makeRng(startSeed(base, e)));
+    if (r.scored) {
+      if (!r.shots || !Number.isFinite(flyDist)) throw new Error('Score without a release');
+      const offsets = offsetsAtRim(before, env.ball.p);
+      const delta = Math.abs(offsets.crossing - offsets.end);
+      const clear = offsets.crossing < clearance;
+      const clearAtEnd = offsets.end < clearance;
+      makes++;
+      clean += Number(clear);
+      cleanFromRange += Number(clear && flyDist >= SHOT_MIN_DIST);
+      endClean += Number(clearAtEnd);
+      changed += Number(clear !== clearAtEnd);
+      absDelta += delta;
+      maxDelta = Math.max(maxDelta, delta);
+      shift += offsets.shift;
+      flyDistances.push(flyDist);
+      ballDistances.push(ballDist);
+    }
+    releases += r.shots;
+    pickups += Number(r.pickup);
+    reward += r.reward;
+  }
+  return {
+    makes, starts: n, rate: makes / n, ci95: wilson(makes, n), releases,
+    perRelease: releases ? makes / releases : null, pickups, meanReturn: reward / n,
+    clean, cleanRate: clean / n, cleanCi95: wilson(clean, n), cleanFromRange, endClean, changed,
+    meanAbsOffsetDelta: makes ? absDelta / makes : null, maxAbsOffsetDelta: makes ? maxDelta : null,
+    meanXYShift: makes ? shift / makes : null,
+    release: releaseStats(flyDistances), ballRelease: releaseStats(ballDistances),
+  };
 }
