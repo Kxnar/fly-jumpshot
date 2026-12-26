@@ -1,7 +1,7 @@
 // Score a trained weights file on a fixed set of starts.
 //
 //   node tools/eval_weights.mjs weights.json [--eval 200] [--eval-seed 77777]
-//        [--brain-file brain.json] [--save copy.json]
+//        [--rule legacy|hoop] [--brain-file brain.json] [--save copy.json]
 //
 // --save writes the file back out with this result as its held-out score.
 
@@ -16,7 +16,9 @@ const opt = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); retur
 const w = JSON.parse(readFileSync(process.argv[2]));
 const n = Number(opt('eval', 200)), seed = Number(opt('eval-seed', 77777));
 const rule = weightsRule(w, opt('rule'));
-checkBanks([[seed, n]]);
+// A replay may intentionally use validation starts, but never save them as held out.
+const prior = opt('save') ? [w.trainingStarts, w.validation].filter(Boolean) : [];
+checkBanks([...prior.map(b => [b.seed, b.episodes]), [seed, n]]);
 const brain = makeBrain(w.kind, w.kind === 'mlp' ? null : loadBrainJSON(opt('brain-file', BRAIN_PATH)),
   brainOptions(w));
 if (brain.nParams !== w.params.length) {

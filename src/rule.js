@@ -6,6 +6,11 @@ export function checkRule(rule) {
 
 export function weightsRule(weights, requested) {
   const rule = checkRule(weights.rule === undefined ? 'legacy' : weights.rule);
+  for (const result of [weights.validation, weights.heldOut]) {
+    if (result?.rule !== undefined && result.rule !== rule) {
+      throw new Error(`Weights use rule '${rule}', stored result uses '${result.rule}'`);
+    }
+  }
   if (requested !== undefined && checkRule(requested) !== rule) {
     throw new Error(`Weights use rule '${rule}', requested '${requested}'`);
   }

@@ -2,9 +2,20 @@
 
 A simulated fruit fly learns to grab a basketball and shoot it through a hoop using a controller pruned from the **MaleCNS v1.0** male *Drosophila* connectome. Biology supplies the fixed internal wiring, cell polarities, and muscle-domain driver sets; reinforcement learning supplies the basketball.
 
-![MaleCNS connectome jump shot](docs/shot-connectome.png)
+## Horizontal hoop
 
-*(Animated broadcast capture of the same made shot — `seed 1025`, 5.07 m release past the 4 m dunk line, 0.334 m rim offset — is at [docs/shot-connectome.webp](docs/shot-connectome.webp).)*
+Use `--rule hoop` for basketball. A free ball must cross the horizontal ring at y = 3.70 m from above. The simulator interpolates x and z between the two 50 ms samples and requires a centre offset strictly below 0.95 − 0.42 = **0.53 m**. This tests clearance at the crossing only. There are no rim or backboard collisions. The 4 m release threshold affects shaping only.
+
+All controllers keep the same 26 observations, five commands, start distribution and flight physics. The carrying target already gives the rim direction and range. The release bonus now measures closest approach during descent, using the simulated drag and the actual ball position at release. This gives partial credit to shots that fall short. A make on the release step also earns the score bonus. After 140 decisions a pending shot can finish descending without further actions or shaping. No other reward coefficients change.
+
+```sh
+node tools/analytic_baseline.mjs --rule hoop --seed 4343 --episodes 500
+node tools/train.mjs --rule hoop --brain cns --seed 1 --iters 400 --lr 0.003 --eval-every 20 --val-seed 4242 --val 100 --validation-only --out pilot.json
+node tools/serve.mjs
+# Open http://127.0.0.1:8080/?rule=hoop&weights=pilot.json
+```
+
+Training and the analytic CLI default to `--rule legacy`. Replay, capture and the viewer infer the rule from the weights. Untagged files use `legacy`. An explicit conflicting rule rejects those weights. The viewer draws the legacy vertical disc or the horizontal hoop and freezes the scoring frame. Without compatible weights you can fly manually or train in the browser. The validation-only trainer never runs a final evaluation.
 
 ```
 26 obs ──▶ modality-constrained receptive fields (rank 26/26)
@@ -17,9 +28,9 @@ Fixed from MaleCNS v1.0: `W_m1_m2` synapse weights (top-32 per `m1`, 6,686 edges
 
 ---
 
-## Results
+## Legacy vertical-target results
 
-All physics constants, hoop geometry, initial spawns, observations, and the scoring condition in `src/sim.js` are unchanged from `main`. During PPO training only, `FLY_SHOT_BONUS_CAP=1` caps repeated per-episode `shotBonus` payouts to the running episode maximum so the optimizer cannot farm +40 bonuses via repeated weak tap-and-regrab loops.
+The following historical scores and [archived clip](docs/shot-connectome.webp) use the legacy vertical target. The old clip drew a horizontal ring even though the simulator checked the vertical plane. The release bonus cap defaults to 1 for both rules in every mode and affects reward only.
 
 Evaluated deterministically on **N = 500 held-out starts (`seed 888888`)** never used in training, validation (`seed 4242`), or development checks (`seed 77777`, `seed 31337`). Locked seed `900001` remains untouched for a future full multi-seed protocol run.
 
@@ -51,7 +62,7 @@ Four bugs accounted for the original 0.0% connectome rate:
 
 1. **Rank-8 sensory aliasing (`src/brain.js`):** Assigning every observable in a modality the same `W_sens_m1` column reduced `Ws` (`256 x 26`) to numerical rank **8/26**, summing `dx + dy + dz - sin(yaw) - cos(yaw) + ux + uy + uz` into one scalar and `holding + in_reach + cooldown` into one scalar before `m1` ran. Even exact supervised Adam distillation of the scoring MLP through that rank-8 map scored 0.0%. Fixed by giving each observable a distinct receptive-field pattern strictly supported on its MaleCNS modality (`W_sens_m1[i, m] > 0`), restoring `rank(Ws) = 26/26`.
 2. **Untyped mega-node and 1-hop visual truncation (`tools/build_brain.py`):** Replacing null `type` values with `"untyped"` pooled 47,071 bodies into `m2[0] = "untyped"`, which received inputs from 256/256 `m1` relays (57.6% of visual `m1 -> m2` weight). Ranking `m1` by 1-hop photoreceptor input selected 21 early lamina/medulla `ol_intrinsic` cells and only 4 `visual_projection` types, leaving just **3/89 pitch, 3/90 yaw, 2/90 thrust, 6/201 grab, and 8/199 push** real descending neurons receiving visual input. Excluding untyped bodies and propagating photoreceptor input 3 hops through `ol_intrinsic` activates 61 `visual_projection` types (`LT51`, `LPLC4`, `LPLC2`, `LLPC1`, `LC4`, `LC23`, …) and raises real top-32 visual-to-actuator descending reach to **67/87 pitch, 60/86 yaw, 48/86 thrust, 98/201 grab, and 124/199 push** (`tools/audit_brain.py`).
-3. **Optimizer and reward farming (`src/ppo.js`, `src/sim.js`):** Unpaired 1-episode CEM in ~2,230 dimensions stalled; analytic-gradient PPO with GAE (`src/ppo.js`, verified against finite differences to `5.3e-11` across all parameters) plus training-only `FLY_SHOT_BONUS_CAP=1` solved both connectome and shuffled arms in 25,600 episodes.
+3. **Optimizer and reward farming (`src/ppo.js`, `src/sim.js`):** Unpaired 1-episode CEM in ~2,230 dimensions stalled; analytic-gradient PPO with GAE (`src/ppo.js`, verified against finite differences to `5.3e-11` across all parameters) plus `FLY_SHOT_BONUS_CAP=1` solved both connectome and shuffled arms in 25,600 episodes.
 4. **Gain sign-flipping and redundant hot-path math (`src/brain.js`):** Replaced `2 * tanh(p) + 1` (which went negative and inverted Dale polarities) with `exp(log(3) * tanh(p)) in (1/3, 3)`, precomputed effective gains in `bindParams()`, and fixed `prune.keptFraction` (which previously reported 100.0% instead of the kept top-32 share).
 
 ---
@@ -73,7 +84,7 @@ Measured under `flock` on an AMD Ryzen 7 5700U (Node `v26.14.0`, 3 trials, `pop=
 - **Connectome pruning:** 151.9M MaleCNS edges are collapsed to a 3-layer cell-type backbone (`256 m1 -> 512 m2 -> 8 motor domains`), with 3-hop optic-lobe visual propagation into `W_sens_m1` and top-32 outgoing `m1 -> m2` sparsification.
 - **Sensory mapping:** The simulator provides 26 scalar state observables rather than a retina; mapping observables onto MaleCNS modalities and receptive-field sub-populations within `W_sens_m1 > 0` is hand-specified.
 - **Readout weights:** Readout driver *sets* are fixed by MaleCNS muscle innervation (`wm`, `fl`, `hl+ml`), while scalar readout weights start from MaleCNS synapse counts and are trained.
-- **Simulator geometry (unchanged from `main`):** Scoring checks crossing the vertical rim plane `z = HOOP.z (-12.0)` with `v.z < -0.1` inside radius `HOOP.r + 0.3 * BALL_R = 1.076 m`, and `src/sim.js` has no backboard collision despite `BOARD_RESTITUTION` being defined in `src/config.js`.
+- **Legacy geometry** Scoring checks crossing the vertical rim plane `z = HOOP.z (-12.0)` with `v.z < -0.1` inside radius `HOOP.r + 0.3 * BALL_R = 1.076 m`, and `src/sim.js` has no backboard collision despite `BOARD_RESTITUTION` being defined in `src/config.js`.
 
 ---
 
@@ -97,9 +108,8 @@ node tools/eval_weights.mjs weights-shuffled.json --eval 500 --eval-seed 888888
 node tools/eval_weights.mjs weights-mlp-control.json --eval 500 --eval-seed 888888
 node tools/analytic_baseline.mjs --episodes 500 --seed 888888
 
-# Train from scratch (PPO default) or run multi-seed comparison
-node tools/train.mjs --brain cns --iters 400 --seed 1 --out weights.json
-node tools/exp_scoring.mjs --seeds 1,2,3,4,5 --iters 400
+# Train a legacy checkpoint without overwriting shipped weights
+node tools/train.mjs --rule legacy --brain cns --iters 400 --seed 1 --eval-every 20 --out legacy-run.json
 
 # Benchmark physics, forward pass, and CEM iteration throughput
 npm run bench

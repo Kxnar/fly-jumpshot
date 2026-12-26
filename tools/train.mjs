@@ -1,6 +1,7 @@
 // Headless training: proves the controller actually learns to put the ball
 // through the hoop, and writes the winner to weights.json for the browser.
 //
+//   node tools/train.mjs --rule hoop --validation-only --out pilot.json
 //   node tools/train.mjs                          # MaleCNS brain, PPO (defaults)
 //   node tools/train.mjs --brain cns-shuffled --shuffle-seed 3
 //   node tools/train.mjs --brain mlp-matched --seed 2
@@ -56,7 +57,7 @@ const valSeed = arg('val-seed', 4242);
 const evalEpisodes = arg('eval', 200);
 const evalSeed = arg('eval-seed', 77777);
 const minSucc = arg('min-succ', 0.5);
-const out = arg('out', join(HERE, '..', 'weights.json'));
+const out = arg('out', join(HERE, '..', rule === 'hoop' ? 'weights-hoop.json' : 'weights.json'));
 
 const brainOpts = {};
 if (arg('shuffle-seed') !== undefined) brainOpts.shuffleSeed = arg('shuffle-seed');
@@ -126,7 +127,6 @@ const iterate = {
   cem: () => trainIteration(s, (p) => { episodesRun++; return play(p, startBase, [nextStart++]); }),
 }[opt];
 
-
 // Selection happens on validation starts only.
 let best = null;
 function checkpoint(params) {
@@ -161,6 +161,7 @@ if (final) console.log(`held out: ${show(final)}  95% CI [${ci.map((v) => (v * 1
 
 writeFileSync(out, JSON.stringify({
   kind, rule,
+  trainingStarts: { seed: startBase, episodes: opt === 'cem' ? nextStart : s.episode },
   brainName: brain.name,
   brainSummary: brain.summary(),
   nParams: brain.nParams,
@@ -172,6 +173,8 @@ writeFileSync(out, JSON.stringify({
   validation: { rule, seed: valSeed, episodes: valEpisodes, iter: best.iter, ...best.val },
   opt, search, iters, seed, episodesRun, trainSeconds, curve,
   shotBonusCap: C.SHOT_BONUS_CAP,
+  rewardConfig: Object.fromEntries(['SCORE_BONUS', 'SHOT_MIN_DIST', 'SHOT_MISS_SCALE', 'SHOT_BONUS_MAX',
+    'SHOT_BONUS_CAP', 'POTENTIAL_K', 'TIME_COST', 'HOLD_BONUS', 'HOLD_RADIUS', 'HOLD_DECAY'].map(key => [key, C[key]])),
   obs: C.OBS, act: C.ACT,
   ...(brain.brain
     ? { hid: brain.brain.k1, k2: brain.brain.k2, encoder: brain.brain.encoder, wsRank: rank,
