@@ -50,6 +50,7 @@ export function makeEnv(rng) {
     pickup: false,
     justReleased: false,
     shotBonus: 0,
+    bestShotBonus: 0,
   };
 }
 
@@ -83,6 +84,7 @@ export function reset(env, rng = env.rng) {
   env.pickup = false;
   env.justReleased = false;
   env.shotBonus = 0;
+  env.bestShotBonus = 0;
   return env;
 }
 
@@ -355,7 +357,10 @@ export function step(env, act) {
   }
 
   if (env.justReleased) {
-    env.reward += env.shotBonus;
+    env.reward += C.SHOT_BONUS_CAP
+      ? Math.max(0, env.shotBonus - env.bestShotBonus)
+      : env.shotBonus;
+    env.bestShotBonus = Math.max(env.bestShotBonus, env.shotBonus);
     env.justReleased = false;
     env.shotBonus = 0;
   } else if (!prevScored && env.scored) {
