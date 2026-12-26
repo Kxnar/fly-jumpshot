@@ -89,3 +89,15 @@ test('old weights imply legacy, explicit rule conflicts and split overlap fail',
   assert.throws(() => checkBanks([[3, 2], [4242, 20], [startSeed(4242, 19), 10]]), /overlap/);
   assert.throws(() => checkBanks([[4, 0]]), /Invalid/);
 });
+
+test('development selection uses total makes, then return, then lower rate and requires both seeds', async () => {
+  const { selectRate } = await import('../tools/hoop_experiment.mjs');
+  const rows = [0.001, 0.003].flatMap(lr => [2, 3].map(seed => ({ lr, seed, makes: 40, reward: 50 })));
+  assert.equal(selectRate(rows).lr, 0.001);
+  rows[3].reward++;
+  assert.equal(selectRate(rows).lr, 0.003);
+  rows[1].makes++;
+  assert.equal(selectRate(rows).lr, 0.001);
+  assert.throws(() => selectRate(rows.slice(1)), /Incomplete/);
+  assert.throws(() => selectRate([...rows.slice(1), rows[1]]), /Incomplete/);
+});
