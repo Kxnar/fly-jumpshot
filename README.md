@@ -4,6 +4,12 @@ A simulated fruit fly learns to grab a basketball and shoot it through a hoop us
 
 ## Horizontal hoop
 
+The connectome pilot made **89/100 validation shots** on seed 4242. One training run (seed 1) selected iteration 320 of 400. These same starts selected the checkpoint. The analytic controller made **500/500** on development seed 4343. The [five-seed comparison](docs/HOOP_PROTOCOL.md) uses a separate final bank.
+
+![Horizontal hoop pilot on the first validation start](docs/hoop-pilot.png)
+
+Run `npm run serve` and open [the viewer](http://127.0.0.1:8080/) to watch the pilot. Select **legacy target** to replay the old controllers. The pilot weights contain the selected parameters and validation count only, with no held-out result.
+
 Use `--rule hoop` for basketball. A free ball must cross the horizontal ring at y = 3.70 m from above. The simulator interpolates x and z between the two 50 ms samples and requires a centre offset strictly below 0.95 − 0.42 = **0.53 m**. This tests clearance at the crossing only. There are no rim or backboard collisions. The 4 m release threshold affects shaping only.
 
 All controllers keep the same 26 observations, five commands, start distribution and flight physics. The carrying target already gives the rim direction and range. The release bonus now measures closest approach during descent, using the simulated drag and the actual ball position at release. This gives partial credit to shots that fall short. A make on the release step also earns the score bonus. After 140 decisions a pending shot can finish descending without further actions or shaping. No other reward coefficients change.
@@ -11,6 +17,7 @@ All controllers keep the same 26 observations, five commands, start distribution
 ```sh
 node tools/analytic_baseline.mjs --rule hoop --seed 4343 --episodes 500
 node tools/train.mjs --rule hoop --brain cns --seed 1 --iters 400 --lr 0.003 --eval-every 20 --val-seed 4242 --val 100 --validation-only --out pilot.json
+node tools/capture_demo.mjs --rule hoop --brain cns --seed 4242 --out-image shot.png
 node tools/serve.mjs
 # Open http://127.0.0.1:8080/?rule=hoop&weights=pilot.json
 ```

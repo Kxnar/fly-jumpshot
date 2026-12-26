@@ -147,6 +147,8 @@ async function boot() {
   // brain.json is what the connectome arm needs; without it that arm is
   // disabled rather than the page dying. Weights files are optional and
   // degrade into a HUD message.
+  const defaultRule = QS_RULE ?? (!QS_CONTROLLER || QS_CONTROLLER === 'cns' ? 'hoop' : 'legacy');
+  if (defaultRule === 'hoop') CONTROLLERS.cns.file = './weights-hoop-pilot.json';
   const [raw, cnsW, mlpW] = await Promise.all([
     fetch('./brain.json')
       .then((r) => {
@@ -154,7 +156,7 @@ async function boot() {
         return r.json();
       })
       .catch((e) => e),
-    fetchJSON('./weights.json'),
+    fetchJSON(CONTROLLERS.cns.file),
     fetchJSON('./weights-mlp-control.json'),
   ]);
 
@@ -179,11 +181,11 @@ async function boot() {
   if (QS_WEIGHTS) {
     const customW = await fetchJSON(QS_WEIGHTS);
     if (!customW) throw new Error('Could not load requested weights');
-    weightsRule(customW, QS_RULE);
     S.weights[initialKind] = customW;
+    CONTROLLERS[initialKind].file = QS_WEIGHTS;
   }
 
-  const rule = checkRule(QS_RULE ?? weightsRule(S.weights[initialKind] ?? {}));
+  const rule = QS_WEIGHTS ? weightsRule(S.weights[initialKind], QS_RULE) : checkRule(defaultRule);
   S.env = makeEnv(makeRng(QS_SEED), rule);
   for (const key of ['hoop', 'legacy']) {
     const btn = $(key + 'Rule');
@@ -191,6 +193,7 @@ async function boot() {
     btn.onclick = () => {
       const url = new URL(location.href);
       url.searchParams.set('rule', key);
+      url.searchParams.set('controller', S.kind);
       if (key !== rule) url.searchParams.delete('weights');
       location.href = url.href;
     };
@@ -271,7 +274,10 @@ function selectController(kind) {
 
 function weightSummary(w) {
   if (w.heldOut || w.successRate != null) return `${(100 * (w.heldOut?.scored ?? w.successRate)).toFixed(1)}% on evaluation starts`;
-  if (w.validation) return `${w.validation.makes}/${w.validation.episodes} validation makes`;
+  if (w.validation) {
+    const v = w.validation;
+    return `${v.makes ?? Math.round(v.scored * v.episodes)}/${v.episodes} validation makes`;
+  }
   return 'Unevaluated weights';
 }
 
@@ -749,8 +755,7 @@ function downloadJSON(obj, filename) {
 }
 
 function downloadWeights() {
-  const c = CONTROLLERS[S.kind];
-  const filename = c.file.replace(/^\.\//, '');
+  const filename = `weights-${S.kind}-${S.env.rule}.json`;
   downloadJSON(buildWeightsJSON(), filename);
   toast(`SAVED ${filename}`);
 }

@@ -537,7 +537,8 @@ async function main() {
     throw new Error(`Invalid --cam '${cam}' (expected chase, sideline, or broadcast)`);
   }
 
-  const defaultWRel = DEFAULT_WEIGHTS[kind];
+  const defaultWRel = kind === 'cns' && args.rule !== 'legacy'
+    ? 'weights-hoop-pilot.json' : DEFAULT_WEIGHTS[kind];
   const weightsPath = args.weights
     ? resolve(String(args.weights))
     : (defaultWRel ? join(REPO_ROOT, defaultWRel) : null);

@@ -24,7 +24,7 @@ describe('browser E2E (headless Chromium)', () => {
   before(async () => {
     srv = await startStaticServer(REPO_ROOT);
     browser = await launchHeadlessChrome({ width: 960, height: 540 });
-    const url = `${srv.baseUrl}/?controller=cns&cam=chase&seed=1044&manual=1`;
+    const url = `${srv.baseUrl}/?controller=cns&rule=legacy&cam=chase&seed=1044&manual=1`;
     await browser.cdp.send('Page.navigate', { url });
     await browser.cdp.waitForCondition('window.__fly && window.__fly.ready === true', { timeoutMs: 20000 });
   });
@@ -241,10 +241,29 @@ describe('browser E2E (headless Chromium)', () => {
     assert.deepEqual(browser.pageErrors, []);
   });
 
+  it('opens the hoop pilot by default and reproduces its first validation make', async () => {
+    const { cdp } = browser;
+    await cdp.send('Page.navigate', { url: `${srv.baseUrl}/?manual=1&seed=4242` });
+    await cdp.waitForCondition("window.__fly?.ready && window.__fly.env.rule === 'hoop'");
+    const result = await cdp.evalValue(`(() => {
+      const s = window.__fly;
+      let frame;
+      for (let i = 0; i < 140; i++) {
+        frame = s.stepOnce();
+        if (frame.over) break;
+      }
+      return { frame, validation: s.trained.validation, vy: s.env.ball.v[1] };
+    })()`);
+    assert.equal(result.validation.makes, 89);
+    assert.equal(result.frame.k, 76);
+    assert.ok(result.frame.scored && result.vy < 0);
+    assert.ok(Math.abs(result.frame.crossing.offset - 0.0480326) < 1e-6);
+  });
+
   it('shows the interpolated hoop score and keeps the rule on reset and export', async () => {
     const { cdp } = browser;
     await cdp.send('Page.navigate', { url: `${srv.baseUrl}/?rule=hoop&manual=1&controller=mlp-matched` });
-    await cdp.waitForCondition("window.__fly?.ready && window.__fly.env.rule === 'hoop'");
+    await cdp.waitForCondition("window.__fly?.ready && window.__fly.kind === 'mlp-matched'");
     const result = await cdp.evalValue(`(() => {
       const s = window.__fly;
       s.resetSeed(4242);
