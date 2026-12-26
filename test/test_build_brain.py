@@ -519,8 +519,9 @@ class TestAuditBrainSelfTest(unittest.TestCase):
         self.assertEqual(rep["k1"], 256)
         self.assertEqual(rep["k2"], 512)
         self.assertTrue(rep["metadata_check"]["valid"])
-        self.assertEqual(rep["m2_untyped"], [0])
-        self.assertEqual(rep["visual"]["m2_real_top32"], 15)
+        self.assertEqual(rep["m1_untyped"], [])
+        self.assertEqual(rep["m2_untyped"], [])
+        self.assertGreaterEqual(rep["visual"]["m2_real_top32"], 200)
         if HAS_NODE:
             js_code = (
                 "import { readFileSync } from 'node:fs';"
