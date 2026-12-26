@@ -76,3 +76,8 @@ export function makeBrain(kind, brainJson, opts = {}) {
     },
   };
 }
+
+// Reconstruct the training configuration in every replay path.
+export function brainOptions(w) {
+  return { encoder: w.encoder, inputMode: w.inputMode, dropM2: w.dropM2, shuffleSeed: w.shuffle?.seed };
+}

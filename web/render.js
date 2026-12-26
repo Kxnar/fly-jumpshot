@@ -195,6 +195,17 @@ export function drawBallTrail(ctx, cam, trail, swish = 0) {
   ctx.restore();
 }
 
+export function drawLegacyTarget(ctx, cam, cfg, flash) {
+  const h = cfg.HOOP;
+  const r = h.r + 0.3 * cfg.BALL_R;
+  const ring = Array.from({ length: 48 }, (_, i) => {
+    const a = i * Math.PI / 24;
+    return [h.x + r * Math.cos(a), h.y + r * Math.sin(a), h.z];
+  });
+  polygon(ctx, cam, ring, 'rgba(56,189,248,0.14)', flash ? '#fef08a' : '#38bdf8', 3);
+  line(ctx, cam, [h.x, 0, h.z], [h.x, h.y - r, h.z], 'rgba(226,232,240,0.45)', 3);
+}
+
 export function drawHoop(ctx, cam, cfg, flash, swish = 0) {
   const h = cfg.HOOP;
   const seg = 40;
@@ -205,7 +216,7 @@ export function drawHoop(ctx, cam, cfg, flash, swish = 0) {
   }
 
   // Backboard (drawn behind rim)
-  const bw = h.boardW, bh = h.boardH, bz = h.boardZ;
+  const bw = h.boardW, bh = h.boardH, bz = Math.min(h.boardZ, h.z - h.r - 0.08);
   polygon(ctx, cam,
     [[h.x - bw, h.y + 0.3, bz], [h.x + bw, h.y + 0.3, bz],
      [h.x + bw, h.y + 0.3 + bh, bz], [h.x - bw, h.y + 0.3 + bh, bz]],

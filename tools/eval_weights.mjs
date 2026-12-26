@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { weightsRule } from '../src/rule.js';
 import { makeEnv, makeRng, runEpisode } from '../src/sim.js';
-import { makeBrain } from '../src/factory.js';
+import { brainOptions, makeBrain } from '../src/factory.js';
 import { loadBrainJSON, BRAIN_PATH } from './brainfile.mjs';
 import { checkBanks, startSeed, wilson } from './evalkit.mjs';
 
@@ -18,7 +18,7 @@ const n = Number(opt('eval', 200)), seed = Number(opt('eval-seed', 77777));
 const rule = weightsRule(w, opt('rule'));
 checkBanks([[seed, n]]);
 const brain = makeBrain(w.kind, w.kind === 'mlp' ? null : loadBrainJSON(opt('brain-file', BRAIN_PATH)),
-  { encoder: w.encoder, inputMode: w.inputMode, dropM2: w.dropM2, shuffleSeed: w.shuffle?.seed });
+  brainOptions(w));
 if (brain.nParams !== w.params.length) {
   throw new Error(`weights have ${w.params.length} parameters, this brain takes ${brain.nParams}: wrong --brain-file?`);
 }

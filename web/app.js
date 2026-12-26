@@ -7,8 +7,9 @@
 //                  the run improve while it happens
 
 import * as C from '../src/config.js';
-import { makeEnv, makeRng, observe, step, reset, shotMiss } from '../src/sim.js';
-import { makeBrain } from '../src/factory.js';
+import { makeEnv, makeRng, observe, step, reset } from '../src/sim.js';
+import { checkRule, weightsRule } from '../src/rule.js';
+import { brainOptions, makeBrain } from '../src/factory.js';
 import * as R from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,7 @@ const QS_MANUAL = qs.get('manual') === '1' || qs.get('manual') === 'true';
 const QS_CONTROLLER = qs.get('controller');
 const QS_CAM = qs.get('cam');
 const QS_SEED = qs.has('seed') && Number.isFinite(Number(qs.get('seed'))) ? Number(qs.get('seed')) : 20260904;
+const QS_RULE = qs.get('rule') ?? undefined;
 const QS_WEIGHTS = qs.get('weights');
 
 const S = {
@@ -75,7 +77,7 @@ const CONTROLLERS = {
     tail: 'same degree & parameter count, randomised wiring (control).',
   },
   'mlp-matched': {
-    kind: 'mlp-matched', btn: 'cMlpMatched', file: './weights-mlp-matched.json', needsBrain: false, isConnectome: false,
+    kind: 'mlp-matched', btn: 'cMlpMatched', file: './weights-mlp-matched.json', needsBrain: true, isConnectome: false,
     title: 'parameter-matched MLP control (NOT the connectome)',
     tag: 'matched MLP control',
     tail: 'parameter-matched MLP control, NOT a connectome.',
@@ -176,10 +178,23 @@ async function boot() {
 
   if (QS_WEIGHTS) {
     const customW = await fetchJSON(QS_WEIGHTS);
-    if (customW) S.weights[initialKind] = customW;
+    if (!customW) throw new Error('Could not load requested weights');
+    weightsRule(customW, QS_RULE);
+    S.weights[initialKind] = customW;
   }
 
-  S.env = makeEnv(makeRng(QS_SEED));
+  const rule = checkRule(QS_RULE ?? weightsRule(S.weights[initialKind] ?? {}));
+  S.env = makeEnv(makeRng(QS_SEED), rule);
+  for (const key of ['hoop', 'legacy']) {
+    const btn = $(key + 'Rule');
+    btn.setAttribute('aria-pressed', String(rule === key));
+    btn.onclick = () => {
+      const url = new URL(location.href);
+      url.searchParams.set('rule', key);
+      if (key !== rule) url.searchParams.delete('weights');
+      location.href = url.href;
+    };
+  }
 
   if (!S.raw) {
     $('banner').innerHTML =
@@ -211,14 +226,17 @@ function selectController(kind) {
   if (c.needsBrain && !S.raw) return false;
   S.kind = kind;
 
-  S.brain = makeBrain(kind, c.needsBrain ? S.raw : null);
+  const candidate = S.weights[kind];
+  const w = candidate && weightsRule(candidate) === S.env.rule ? candidate : null;
+  if (w && w.kind !== kind) throw new Error(`Expected ${kind} weights, received ${w.kind}`);
+  S.brain = makeBrain(kind, c.needsBrain ? S.raw : null, brainOptions(w ?? {}));
   if (S.brain.attachTap) S.brain.attachTap();
   S.params = S.brain.initParams(makeRng(1));
 
-  const w = S.weights[kind];
   if (!w || !Array.isArray(w.params)) {
     S.trained = null;
-    S.ctlNote = `no weights for this controller (${c.file} not loaded) - flying random initial gains.`;
+    S.ctlNote = candidate ? `Weights use ${weightsRule(candidate)}. Flying random initial gains under ${S.env.rule}.`
+      : 'No weights available. Flying random initial gains.';
   } else if (w.params.length !== S.brain.nParams) {
     S.trained = null;
     S.ctlNote = `weight mismatch: ${c.file} holds ${w.params.length} params, ` +
@@ -226,12 +244,7 @@ function selectController(kind) {
   } else {
     S.params = Float64Array.from(w.params);
     S.trained = w;
-    const rate = w.successRate || 0;
-    const label = w.source === 'in-browser-cem' ? `in-browser CEM (${w.iters || 0} iters)` : c.file;
-    S.ctlNote = rate > 0
-      ? `${label}: ${(rate * 100).toFixed(1)}% scoring on its training eval.`
-      : `${label}: trained to ${(rate * 100).toFixed(1)}% scoring - this run failed to learn. ` +
-        `Loaded, but the fly does not shoot.`;
+    S.ctlNote = weightSummary(w);
   }
 
   // A worker belongs to one controller's parameter space; a switch invalidates it.
@@ -256,6 +269,12 @@ function selectController(kind) {
   return true;
 }
 
+function weightSummary(w) {
+  if (w.heldOut || w.successRate != null) return `${(100 * (w.heldOut?.scored ?? w.successRate)).toFixed(1)}% on evaluation starts`;
+  if (w.validation) return `${w.validation.makes}/${w.validation.episodes} validation makes`;
+  return 'Unevaluated weights';
+}
+
 function paintController() {
   const c = CONTROLLERS[S.kind];
   for (const k of Object.keys(CONTROLLERS)) {
@@ -267,18 +286,12 @@ function paintController() {
   $('srcTail').textContent = c.tail;
   $('hudTitle').textContent = c.title;
 
-  const rate = S.trained ? S.trained.successRate || 0 : null;
-  $('hudSub').textContent = rate === null
-    ? 'no usable weights - random initial gains'
-    : `${(rate * 100).toFixed(1)}% scoring on its training eval` +
-      (rate > 0 ? '' : ' - this run failed to learn');
+  $('hudRule').textContent = S.env.rule === 'hoop'
+    ? `Hoop · downward crossing · centre offset < ${(C.HOOP.r - C.BALL_R).toFixed(2)} m`
+    : `Legacy · vertical target · end-of-step offset < ${(C.HOOP.r + 0.3 * C.BALL_R).toFixed(3)} m`;
+  $('hudSub').textContent = S.ctlNote;
 
-  const trainedLine = S.trained
-    ? `<br><span class="${S.trained.successRate ? 'ok' : 'bad'}">` +
-      `${(S.trained.successRate * 100).toFixed(1)}% scoring` +
-      `${S.trained.pickupRate != null ? `, ${(S.trained.pickupRate * 100).toFixed(0)}% pickup` : ''}</span>`
-    : '';
-  $('brainInfo').innerHTML = S.brain.summary().split(' | ').join('<br>') + trainedLine +
+  $('brainInfo').innerHTML = S.brain.summary().split(' | ').join('<br>') +
     (!c.isConnectome
       ? `<br><span class="warn">CONTROL, not a connectome: ${
         S.kind === 'cns-shuffled'
@@ -287,8 +300,7 @@ function paintController() {
       }</span>`
       : '');
 
-  $('ctlInfo').innerHTML = `<b>${c.title}</b><br>` +
-    `<span class="${S.trained ? (S.trained.successRate ? 'ok' : 'bad') : 'warn'}">${S.ctlNote}</span>`;
+  $('ctlInfo').textContent = S.ctlNote;
 
   $('lChart').textContent = S.brain.brain
     ? 'm1 relay activity (mean |h|)'
@@ -320,19 +332,11 @@ function tick() {
   const env = S.env;
   let over = false;
 
-  // Brief celebratory hold after a made shot so the ball drops through the net
-  // with the golden rim glow and expanding swish ring clearly visible.
+  // Freeze the actual scoring frame. Never invent a post-score trajectory.
   if (S.holdFrames > 0) {
     S.holdFrames--;
     S.flash = Math.max(0, S.flash - 1 / SCORE_HOLD_STEPS);
     S.swish = Math.max(0, S.swish - 1 / SCORE_HOLD_STEPS);
-    const dt = C.CONTROL_DT;
-    env.ball.v[1] -= C.G * dt;
-    env.ball.p[0] += env.ball.v[0] * dt * 0.3;
-    env.ball.p[1] = Math.max(C.BALL_R, env.ball.p[1] + env.ball.v[1] * dt);
-    env.ball.p[2] += env.ball.v[2] * dt * 0.3;
-    S.trail.push([env.ball.p[0], env.ball.p[1], env.ball.p[2]]);
-    if (S.trail.length > 72) S.trail.shift();
     if (S.holdFrames === 0) {
       reset(env, S.env.rng);
       S.trail.length = 0;
@@ -344,7 +348,8 @@ function tick() {
     return { over: false, swishing: true };
   }
 
-  if (S.mode === 'fly') readKeys();
+  if (env.k >= C.EPISODE_STEPS) S.act.fill(0);
+  else if (S.mode === 'fly') readKeys();
   else {
     S.brain.forward(S.params, observe(env), S.act);
     if (S.trim) S.act[2] = Math.min(1, Math.max(0, S.act[2] + S.trim));
@@ -363,9 +368,8 @@ function tick() {
   if (env.holding && !prevHolding) {
     S.trail.length = 0;
   } else if (env.shots > prevShots) {
-    const h = C.HOOP;
-    S.lastShotDist = Math.hypot(env.fly.p[0] - h.x, env.fly.p[1] - h.y, env.fly.p[2] - h.z);
-    S.lastShotMiss = shotMiss(env.ball.p, env.ball.v, [h.x, h.y, h.z]);
+    S.lastShotDist = env.release.rimDist;
+    S.lastShotMiss = null;
     S.trail.length = 0;
     S.trail.push([env.ball.p[0], env.ball.p[1], env.ball.p[2]]);
   } else if (!env.holding && env.shots > 0) {
@@ -373,6 +377,12 @@ function tick() {
     if (S.trail.length > 64) S.trail.shift();
   }
 
+  if (env.crossing) {
+    S.lastShotMiss = env.crossing.offset;
+    if (env.scored) S.trail[S.trail.length - 1] = env.crossing.point;
+  } else if (env.rule === 'legacy' && !env.holding && env.ballPrevZ > C.HOOP.z && env.ball.p[2] <= C.HOOP.z) {
+    S.lastShotMiss = Math.hypot(env.ball.p[0] - C.HOOP.x, env.ball.p[1] - C.HOOP.y);
+  }
   if (env.scored) {
     S.flash = 1.0;
     S.swish = 1.0;
@@ -469,9 +479,10 @@ function draw(t) {
   else R.broadcast(cam, focus, w, h);
 
   R.drawGround(ctx, cam, C);
-  R.drawHoop(ctx, cam, C, S.flash > 0, S.swish);
+  if (env.rule === 'hoop') R.drawHoop(ctx, cam, C, S.flash > 0, S.swish);
+  else R.drawLegacyTarget(ctx, cam, C, S.flash > 0);
   R.drawBallTrail(ctx, cam, S.trail, S.swish);
-  R.drawBall(ctx, cam, env.ball.p, S.spin);
+  R.drawBall(ctx, cam, env.scored && env.crossing ? env.crossing.point : env.ball.p, S.spin);
   R.drawFly(ctx, cam, env.fly.p, env.fly.yaw, env.fly.pitch, env.fly.thrust, env.holding, t);
   if (S.holdFrames === 0) {
     R.circle(ctx, cam, aim, 0.3, null,
@@ -536,7 +547,8 @@ function updateHUD() {
   } else {
     const dStr = S.lastShotDist != null ? ` @ ${S.lastShotDist.toFixed(1)}m` : '';
     $('sMiss').textContent = `${S.lastShotMiss.toFixed(2)} m${dStr}`;
-    $('sMiss').className = S.lastShotMiss < 1.1 ? 'ok' : S.lastShotMiss < 3.0 ? 'warn' : 'bad';
+    const limit = env.rule === 'hoop' ? h.r - C.BALL_R : h.r + C.BALL_R * 0.3;
+    $('sMiss').className = S.lastShotMiss < limit ? 'ok' : S.lastShotMiss < 3.0 ? 'warn' : 'bad';
   }
   $('sScore').textContent = `${S.scored}/${Math.max(1, S.ep)}` +
     ` (${(S.ep ? (S.scored / S.ep) * 100 : 0).toFixed(0)}%)`;
@@ -576,14 +588,14 @@ function applyWorkerResult() {
   }
   const snap = buildWeightsJSON({
     params: res.params,
-    successRate: res.eliteSucc ?? 0,
+    seed: 7,
     iters: res.iter ?? 0,
     source: 'in-browser-cem',
   });
   S.params = Float64Array.from(snap.params);
   S.weights[S.kind] = snap;
   S.trained = snap;
-  S.ctlNote = `in-browser CEM (${snap.iters} iters): ${(snap.successRate * 100).toFixed(1)}% elite scoring applied.`;
+  S.ctlNote = `In-browser CEM, ${snap.iters} iterations. Unevaluated weights.`;
   paintController();
   updateHUD();
   toast('APPLIED TRAINED WEIGHTS');
@@ -656,6 +668,9 @@ function startWorker() {
           sigma: m.sigma,
           eliteSucc: m.eliteSucc,
         };
+        S.trained = buildWeightsJSON({ source: 'in-browser-cem', seed: 7, iters: S.lastWorkerResult.iter });
+        S.ctlNote = weightSummary(S.trained);
+        paintController();
         $('bApply').disabled = false;
       }
     } else if (m.type === 'done') {
@@ -671,6 +686,9 @@ function startWorker() {
           sigma: S.lastWorkerResult ? S.lastWorkerResult.sigma : 0,
           eliteSucc: S.lastWorkerResult ? S.lastWorkerResult.eliteSucc : 0,
         };
+        S.trained = buildWeightsJSON({ source: 'in-browser-cem', seed: 7, iters: S.lastWorkerResult.iter });
+        S.ctlNote = weightSummary(S.trained);
+        paintController();
         $('bApply').disabled = false;
       }
       toast(`${m.stopped ? 'TRAINING STOPPED' : 'TRAINING DONE'} - ${m.iters} iterations`);
@@ -692,7 +710,7 @@ function startWorker() {
   $('trainInfo').textContent = needsBrain ? 'compiling brain.json...' : 'building the MLP...';
   S.workerKind = S.kind;
   S.worker.postMessage({
-    type: 'init', kind: S.kind,
+    type: 'init', kind: S.kind, rule: S.env.rule, options: brainOptions(S.trained ?? {}),
     json: needsBrain ? S.raw : null,
     pop: needsBrain ? 32 : 48, seed: 7,
   });
@@ -702,22 +720,21 @@ function startWorker() {
 
 function buildWeightsJSON(overrides = {}) {
   const b = S.brain.brain;
-  const base = S.trained || {};
+  const base = overrides.source ? {} : S.trained ?? {};
   const params = overrides.params ? Array.from(overrides.params) : Array.from(S.params);
   return {
-    kind: S.kind,
+    ...base,
+    kind: S.kind, rule: S.env.rule,
     brainName: S.brain.name,
     brainSummary: S.brain.summary(),
     nParams: S.brain.nParams,
     params,
-    successRate: overrides.successRate ?? base.successRate ?? 0,
-    pickupRate: overrides.pickupRate ?? base.pickupRate ?? null,
-    shotsPerEpisode: overrides.shotsPerEpisode ?? base.shotsPerEpisode ?? null,
     iters: overrides.iters ?? base.iters ?? 0,
     seed: overrides.seed ?? base.seed ?? 7,
     obs: C.OBS,
     act: C.ACT,
-    ...(b ? { hid: b.k1, k2: b.k2 } : { hid: C.HID }),
+    ...(b ? { hid: b.k1, k2: b.k2, encoder: b.encoder, inputMode: b.inputMode,
+      shuffle: b.shuffle, dropM2: S.trained?.dropM2 } : { hid: S.brain.hid }),
     ...(overrides.source ? { source: overrides.source } : (base.source ? { source: base.source } : {})),
   };
 }
@@ -745,6 +762,7 @@ function buildReport() {
   const c = CONTROLLERS[S.kind];
 
   const rep = {
+    rule: S.env.rule,
     generated: new Date().toISOString(),
     project: 'ts fly ballin',
     controller: {
@@ -808,7 +826,7 @@ function exposeHelpers() {
     const env = S.env;
     return {
       ep: S.ep,
-      k: env.k,
+      k: env.k, rule: env.rule, crossing: env.crossing,
       t: env.t,
       holding: env.holding,
       pickup: env.pickup,
@@ -828,7 +846,7 @@ function exposeHelpers() {
   };
   S.resetSeed = (seed) => {
     clearToast();
-    S.env = makeEnv(makeRng(seed));
+    S.env = makeEnv(makeRng(seed), S.env.rule);
     doReset();
     draw(0);
   };
@@ -843,4 +861,7 @@ function exposeHelpers() {
   S.clearToast = clearToast;
 }
 
-boot();
+boot().catch(error => {
+  $('banner').classList.remove('hide');
+  $('banner').textContent = error.message;
+});

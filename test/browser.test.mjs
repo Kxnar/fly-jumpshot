@@ -192,11 +192,16 @@ describe('browser E2E (headless Chromium)', () => {
         params: Array.from(window.__fly.params),
         trainedSource: window.__fly.trained?.source || null,
         storedSource: window.__fly.weights[window.__fly.kind]?.source || null,
+        rule: exported.rule, seed: exported.seed,
+        evaluated: 'successRate' in exported || 'heldOut' in exported || 'validation' in exported,
         exportedLen: exported.params.length,
         expectedLen: window.__fly.brain.nParams,
       };
     })()`);
 
+    assert.equal(applied.rule, 'legacy');
+    assert.equal(applied.seed, 7);
+    assert.equal(applied.evaluated, false);
     assert.equal(applied.trainedSource, 'in-browser-cem');
     assert.equal(applied.storedSource, 'in-browser-cem');
     assert.equal(applied.exportedLen, applied.expectedLen);
@@ -234,5 +239,38 @@ describe('browser E2E (headless Chromium)', () => {
 
     assert.deepEqual(browser.consoleErrors, []);
     assert.deepEqual(browser.pageErrors, []);
+  });
+
+  it('shows the interpolated hoop score and keeps the rule on reset and export', async () => {
+    const { cdp } = browser;
+    await cdp.send('Page.navigate', { url: `${srv.baseUrl}/?rule=hoop&manual=1&controller=mlp-matched` });
+    await cdp.waitForCondition("window.__fly?.ready && window.__fly.env.rule === 'hoop'");
+    const result = await cdp.evalValue(`(() => {
+      const s = window.__fly;
+      s.resetSeed(4242);
+      s.env.ball.p = [0, 3.72, -12];
+      s.env.ball.v = [15, -4, 0];
+      s.env.shots = 1;
+      const score = s.stepOnce();
+      s.renderNow();
+      const hold = s.stepOnce();
+      return { score, hold, end: s.trail.at(-1), label: document.getElementById('hudRule').textContent,
+        kind: s.kind, rule: s.buildWeightsJSON().rule, report: s.buildReport().rule };
+    })()`);
+    assert.equal(result.kind, 'mlp-matched');
+    assert.equal(result.rule, 'hoop');
+    assert.equal(result.report, 'hoop');
+    assert.match(result.label, /downward.*0.53/);
+    assert.ok(result.score.scored && result.score.ball[0] > 0.53);
+    assert.deepEqual(result.hold.ball, result.score.ball);
+    assert.deepEqual(result.end, result.score.crossing.point);
+    assert.ok(result.score.crossing.offset < 0.53);
+  });
+
+  it('refuses explicitly mismatched browser weights', async () => {
+    const { cdp } = browser;
+    await cdp.send('Page.navigate', { url: `${srv.baseUrl}/?rule=hoop&weights=/weights.json&manual=1` });
+    await cdp.waitForCondition("document.getElementById('banner')?.textContent.includes('Weights use rule')");
+    assert.equal(await cdp.evalValue('window.__fly.ready'), false);
   });
 });
