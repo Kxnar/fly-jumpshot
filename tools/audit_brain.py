@@ -230,22 +230,59 @@ def compute_nparams(k1, k2, actuators):
     return OBS_DIM + 2 * k1 + 2 * k2 + readout_params + 2 * ACT_DIM
 
 
-def build_ws(Wsm, channels):
+ENCODERS = ("shared", "partition", "tuned")
+DEFAULT_ENCODER = "tuned"
+
+
+def _tuning(encoder, r, n, q, nq):
+    if encoder == "shared":
+        return 1.0
+    if encoder == "partition":
+        if r % nq != q:
+            return 0.0
+        return -1.0 if ((r // nq) % 2) else 1.0
+    return math.cos(math.pi * (r + 0.5) * (q + 1) / n)
+
+
+def build_ws(Wsm, channels, encoder=DEFAULT_ENCODER):
     """Mirror src/brain.js observable -> modality Ws matrix [k1 x OBS_DIM]."""
-    if np is None:
-        return None
-    k1, _ = Wsm.shape
+    if encoder not in ENCODERS:
+        raise ValueError(f"unknown encoder {encoder!r} (expected {ENCODERS})")
+    if np is not None and isinstance(Wsm, np.ndarray):
+        k1, n_mod = Wsm.shape
+        get_w = lambda i, m: float(Wsm[i, m])
+    else:
+        k1 = len(Wsm)
+        n_mod = len(Wsm[0]) if k1 else 0
+        get_w = lambda i, m: float(Wsm[i][m])
+
     chan_obs = [[] for _ in range(OBS_DIM)]
     for m, cname in enumerate(channels):
         for j in ROUTING.get(cname, []):
             if 0 <= j < OBS_DIM:
                 chan_obs[j].append(m)
-    Ws = np.zeros((k1, OBS_DIM), dtype=np.float64)
-    for j in range(OBS_DIM):
-        mods = chan_obs[j]
-        if not mods:
+
+    if np is not None:
+        Ws = np.zeros((k1, OBS_DIM), dtype=np.float32)
+    else:
+        Ws = [[0.0] * OBS_DIM for _ in range(k1)]
+
+    for m in range(n_mod):
+        obs_of = [j for j in range(OBS_DIM) if m in chan_obs[j]]
+        if not obs_of:
             continue
-        Ws[:, j] = Wsm[:, mods].sum(axis=1) / math.sqrt(len(mods))
+        targets = [i for i in range(k1) if get_w(i, m) > 0.0]
+        targets.sort(key=lambda i: (-get_w(i, m), i))
+        n = len(targets)
+        nq = len(obs_of)
+        for r, i in enumerate(targets):
+            w = get_w(i, m)
+            for q, j in enumerate(obs_of):
+                val = w * _tuning(encoder, r, n, q, nq) / math.sqrt(len(chan_obs[j]))
+                if np is not None:
+                    Ws[i, j] = np.float32(float(Ws[i, j]) + val)
+                else:
+                    Ws[i][j] += val
     return Ws
 
 
@@ -275,7 +312,7 @@ def summarize_sides(nodes):
     return counts if has_any else None
 
 
-def audit_one(path):
+def audit_one(path, encoder=DEFAULT_ENCODER):
     with open(path, encoding="utf-8") as fh:
         raw = json.load(fh)
 
@@ -445,8 +482,9 @@ def audit_one(path):
     vis_top.sort(reverse=True)
 
     # Effective ranks, participation ratios & singular value spectra
-    Ws = build_ws(Wsm, channels)
+    Ws = build_ws(Wsm, channels, encoder=encoder)
     if np is not None:
+        Ws = np.asarray(Ws, dtype=np.float64)
         s1_vec = np.asarray(sign1_list, dtype=np.float64)
         s2_vec = np.asarray(sign2_list, dtype=np.float64)
         W12_signed = s1_vec[:, None] * W12
@@ -866,13 +904,19 @@ def main():
         help="Write machine-readable JSON audit report to PATH (use '-' for stdout)",
     )
     p.add_argument(
+        "--encoder",
+        choices=ENCODERS,
+        default=DEFAULT_ENCODER,
+        help="Sensory encoder used to construct Ws_26obs (default: tuned, matching src/brain.js)",
+    )
+    p.add_argument(
         "--markdown",
         action="store_true",
         help="Emit GitHub-Flavored Markdown comparison tables to stdout",
     )
     args = p.parse_args()
 
-    reports = [audit_one(f) for f in args.files]
+    reports = [audit_one(f, encoder=args.encoder) for f in args.files]
 
     if args.json_path is not None:
         if args.json_path == "-":

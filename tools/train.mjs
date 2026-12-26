@@ -27,8 +27,8 @@ import { makeCEM, trainIteration, bestParams } from '../src/cem.js';
 import { makeES, esIteration } from '../src/es.js';
 import { makePPO, ppoIteration } from '../src/ppo.js';
 import { makeBrain } from '../src/factory.js';
-import { loadBrainJSON, BRAIN_PATH } from './brainfile.mjs';
-import { startSeed, assertDisjoint, matrixRank, wilson } from './evalkit.mjs';
+import { loadBrainJSON, brainSha256, BRAIN_PATH } from './brainfile.mjs';
+import { startSeed, assertDisjoint, assertUnlockedSeed, matrixRank, wilson } from './evalkit.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -51,6 +51,9 @@ const valEpisodes = arg('val', 100);
 const valSeed = arg('val-seed', 4242);
 const evalEpisodes = arg('eval', 200);
 const evalSeed = arg('eval-seed', 77777);
+const allowLocked = arg('allow-locked', false);
+assertUnlockedSeed(valSeed, allowLocked);
+assertUnlockedSeed(evalSeed, allowLocked);
 const minSucc = arg('min-succ', 0.5);
 const out = arg('out', join(HERE, '..', 'weights.json'));
 
@@ -60,6 +63,7 @@ if (arg('encoder') !== undefined) brainOpts.encoder = arg('encoder');
 if (arg('drop-m2') !== undefined) brainOpts.dropM2 = String(arg('drop-m2')).split(',');
 if (arg('input-mode') !== undefined) brainOpts.inputMode = arg('input-mode');
 const brainFile = arg('brain-file', BRAIN_PATH);
+const brainDigest = kind === 'mlp' ? null : brainSha256(brainFile);
 const brain = makeBrain(kind, kind === 'mlp' ? null : loadBrainJSON(brainFile), brainOpts);
 
 const search = opt === 'ppo'
@@ -87,6 +91,10 @@ console.log(`episodes=${C.EPISODE_STEPS} steps @ ${C.CONTROL_HZ} Hz  shot-bonus 
 // two arms with the same --seed train on the same starts.
 const startBase = (Math.imul(seed, 0x9e3779b1) ^ 0x5bd1e995) >>> 0;
 const env = makeEnv(makeRng(0));
+const plannedStarts = opt === 'ppo' ? iters * search.episodes
+  : opt === 'es' ? iters * search.batch * (search.sharedStarts ? 1 : search.pairs)
+  : iters * search.pop + Math.floor(iters / 5) * 24;
+assertDisjoint([startBase, Math.max(1, plannedStarts)], [[valSeed, valEpisodes], [evalSeed, evalEpisodes]]);
 
 function play(params, base, episodes) {
   const fn = brain.bindParams(params);
@@ -158,8 +166,11 @@ writeFileSync(out, JSON.stringify({
   successRate: final.scored,
   pickupRate: final.pickup,
   shotsPerEpisode: final.shots,
-  heldOut: { seed: evalSeed, episodes: evalEpisodes, ...final, ci95: ci },
-  validation: { seed: valSeed, episodes: valEpisodes, iter: best.iter, ...best.val },
+  heldOut: { seed: evalSeed, episodes: evalEpisodes, ...final, makes: Math.round(final.scored * evalEpisodes), ci95: ci },
+  validation: { seed: valSeed, episodes: valEpisodes, iter: best.iter, ...best.val, makes: Math.round(best.val.scored * valEpisodes) },
+  trainingStarts: { seed: startBase, episodes: usedStarts() },
+  rewardConfig: { shotBonusCap: C.SHOT_BONUS_CAP, timeCost: C.TIME_COST, scoreBonus: C.SCORE_BONUS },
+  ...(brainDigest ? { brainSha256: brainDigest } : {}),
   opt, search, iters, seed, episodesRun, trainSeconds, curve,
   shotBonusCap: C.SHOT_BONUS_CAP,
   obs: C.OBS, act: C.ACT,

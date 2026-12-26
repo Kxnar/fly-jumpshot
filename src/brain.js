@@ -211,6 +211,8 @@ export function compileBrain(raw, opts = {}) {
   const edgeW = new Float32Array(k1 * EDGE_K);
   const inDeg = new Int32Array(k2);
   const dropped = new Set(opts.dropM2 ?? []);
+  const droppedM2 = new Uint8Array(k2);
+  for (let j = 0; j < k2; j++) if (dropped.has(raw.m2[j].type)) droppedM2[j] = 1;
   let liveEdges = 0, keptSum = 0, totalSum = 0;
 
   for (let i = 0; i < k1; i++) {
@@ -326,7 +328,7 @@ export function compileBrain(raw, opts = {}) {
     meta: raw.meta,
     channels, domains, nMod, k1, k2, nDom, nParams,
     oObs, oM1b, oM1g, oM2b, oM2g, oOut, oAg, oAb,
-    warnings, unrouted, encoder, inputMode, shuffle,
+    warnings, unrouted, encoder, inputMode, shuffle, droppedM2,
     chanObs, Ws, wsPtr, wsIdx: Int32Array.from(wsIdx), wsVal: Float64Array.from(wsVal), WmFull,
     ePtr, eMid, eJ, eW, m2Order, nDrivers, edgeK: EDGE_K, edgeJ, edgeW, Wo, sign1, sign2, acts,
     prune: {
@@ -409,7 +411,7 @@ function setEffective(brain, params, e) {
 // Everything up to the actuators' summed drive, left in brain._z. The other
 // scratch arrays keep the intermediate values that learner() differentiates.
 function drive(brain, e, obs) {
-  const { k1, k2, wsPtr, wsIdx, wsVal, ePtr, eMid, eJ, eW, m2Order, sign1, sign2, acts, oOut } = brain;
+  const { k1, k2, wsPtr, wsIdx, wsVal, ePtr, eMid, eJ, eW, m2Order, sign1, sign2, droppedM2, acts, oOut } = brain;
   const s = brain._s, z1 = brain._z1, h1 = brain._h1, acc = brain._acc, h2 = brain._h2;
   const { gs, b1, g1, b2, g2, w, b } = e;
 
@@ -430,10 +432,10 @@ function drive(brain, e, obs) {
     for (let o = ePtr[i], end = full ? ePtr[i + 1] : eMid[i]; o < end; o++) acc[eJ[o]] += eW[o] * hi;
   }
 
-  // m2: descending/efferent intermediates.
+  // m2: descending/efferent intermediates (dropped cells are fully silenced).
   for (let q = 0; q < nM2; q++) {
     const j = m2Order[q];
-    h2[j] = sign2[j] * ftanh(b2[j] + g2[j] * acc[j]);
+    h2[j] = droppedM2[j] ? 0 : sign2[j] * ftanh(b2[j] + g2[j] * acc[j]);
   }
 
   // Motor read-out. The driver SET is fixed by the connectome -- an actuator may
@@ -487,7 +489,7 @@ function dftanh(x) {
 // backward() differentiates the most recent forward(). grad() writes the total
 // into g and clears it.
 export function learner(brain) {
-  const { k1, k2, wsPtr, wsIdx, wsVal, ePtr, eMid, eJ, eW, m2Order, nDrivers, sign1, sign2, acts,
+  const { k1, k2, wsPtr, wsIdx, wsVal, ePtr, eMid, eJ, eW, m2Order, nDrivers, sign1, sign2, droppedM2, acts,
           oObs, oM1b, oM1g, oM2b, oM2g, oOut, oAg, oAb } = brain;
   const e = makeEffective(brain), d = makeEffective(brain);
   const dh2 = new Float64Array(k2), ds = new Float64Array(C.OBS);
@@ -508,6 +510,7 @@ export function learner(brain) {
       }
       for (let q = 0; q < nDrivers; q++) {      // dh2 becomes d(loss)/d(acc)
         const j = m2Order[q];
+        if (droppedM2[j]) { dh2[j] = 0; continue; }
         const g = dh2[j] * sign2[j] * dftanh(e.b2[j] + e.g2[j] * acc[j]);
         d.b2[j] += g; d.g2[j] += g * acc[j];
         dh2[j] = g * e.g2[j];

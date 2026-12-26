@@ -8,7 +8,8 @@
 
 import * as C from '../src/config.js';
 import { makeEnv, makeRng, observe, step, reset, shotMiss } from '../src/sim.js';
-import { makeBrain } from '../src/factory.js';
+import { makeBrain, brainOptions } from '../src/factory.js';
+import { buildWeightsPayload, buildWorkerAppliedPayload } from './provenance.js';
 import * as R from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -75,7 +76,7 @@ const CONTROLLERS = {
     tail: 'same degree & parameter count, randomised wiring (control).',
   },
   'mlp-matched': {
-    kind: 'mlp-matched', btn: 'cMlpMatched', file: './weights-mlp-matched.json', needsBrain: false, isConnectome: false,
+    kind: 'mlp-matched', btn: 'cMlpMatched', file: './weights-mlp-matched-lr001.json', needsBrain: true, isConnectome: false,
     title: 'parameter-matched MLP control (NOT the connectome)',
     tag: 'matched MLP control',
     tail: 'parameter-matched MLP control, NOT a connectome.',
@@ -210,15 +211,21 @@ function selectController(kind) {
   if (!c || !S.supportedKinds.has(kind)) return false;
   if (c.needsBrain && !S.raw) return false;
   S.kind = kind;
+  S.liveProvenance = null;
 
-  S.brain = makeBrain(kind, c.needsBrain ? S.raw : null);
+  const w = S.weights[kind];
+  const validKind = w && (!w.kind || w.kind === kind);
+  const bOpts = validKind ? brainOptions(w) : {};
+  S.brain = makeBrain(kind, c.needsBrain ? S.raw : null, bOpts);
   if (S.brain.attachTap) S.brain.attachTap();
   S.params = S.brain.initParams(makeRng(1));
 
-  const w = S.weights[kind];
   if (!w || !Array.isArray(w.params)) {
     S.trained = null;
     S.ctlNote = `no weights for this controller (${c.file} not loaded) - flying random initial gains.`;
+  } else if (!validKind) {
+    S.trained = null;
+    S.ctlNote = `weight kind mismatch: ${c.file} holds '${w.kind}', expected '${kind}'. Not loaded.`;
   } else if (w.params.length !== S.brain.nParams) {
     S.trained = null;
     S.ctlNote = `weight mismatch: ${c.file} holds ${w.params.length} params, ` +
@@ -226,9 +233,11 @@ function selectController(kind) {
   } else {
     S.params = Float64Array.from(w.params);
     S.trained = w;
-    const rate = w.successRate || 0;
+    const rate = w.successRate;
     const label = w.source === 'in-browser-cem' ? `in-browser CEM (${w.iters || 0} iters)` : c.file;
-    S.ctlNote = rate > 0
+    S.ctlNote = rate === null || rate === undefined
+      ? `${label}: unevaluated weights.`
+      : rate > 0
       ? `${label}: ${(rate * 100).toFixed(1)}% scoring on its training eval.`
       : `${label}: trained to ${(rate * 100).toFixed(1)}% scoring - this run failed to learn. ` +
         `Loaded, but the fly does not shoot.`;
@@ -352,6 +361,7 @@ function tick() {
 
   const prevShots = env.shots;
   const prevHolding = env.holding;
+  const preFlyX = env.fly.p[0], preFlyY = env.fly.p[1], preFlyZ = env.fly.p[2];
   S.spin += S.act[2] * 0.6;
   S.flash = Math.max(0, S.flash - 0.06);
   S.swish = Math.max(0, S.swish - 0.06);
@@ -364,7 +374,7 @@ function tick() {
     S.trail.length = 0;
   } else if (env.shots > prevShots) {
     const h = C.HOOP;
-    S.lastShotDist = Math.hypot(env.fly.p[0] - h.x, env.fly.p[1] - h.y, env.fly.p[2] - h.z);
+    S.lastShotDist = Math.hypot(preFlyX - h.x, preFlyY - h.y, preFlyZ - h.z);
     S.lastShotMiss = shotMiss(env.ball.p, env.ball.v, [h.x, h.y, h.z]);
     S.trail.length = 0;
     S.trail.push([env.ball.p[0], env.ball.p[1], env.ball.p[2]]);
@@ -574,16 +584,18 @@ function applyWorkerResult() {
   if (!res || res.kind !== S.kind || !Array.isArray(res.params) || res.params.length !== S.brain.nParams) {
     return false;
   }
-  const snap = buildWeightsJSON({
+  const snap = buildWorkerAppliedPayload({
+    kind: S.kind,
+    brain: S.brain,
     params: res.params,
-    successRate: res.eliteSucc ?? 0,
-    iters: res.iter ?? 0,
-    source: 'in-browser-cem',
+    workerResult: res,
+    dropM2: S.trained?.dropM2 ?? null,
   });
   S.params = Float64Array.from(snap.params);
   S.weights[S.kind] = snap;
   S.trained = snap;
-  S.ctlNote = `in-browser CEM (${snap.iters} iters): ${(snap.successRate * 100).toFixed(1)}% elite scoring applied.`;
+  S.liveProvenance = null;
+  S.ctlNote = `in-browser CEM (${snap.iters} iters, seed ${snap.seed}): unevaluated weights applied.`;
   paintController();
   updateHUD();
   toast('APPLIED TRAINED WEIGHTS');
@@ -648,13 +660,22 @@ function startWorker() {
       // fly the current champion as it improves
       if (m.params.length === S.params.length) {
         S.params = Float64Array.from(m.params);
+        S.trained = null;
         S.lastWorkerResult = {
           kind: S.kind,
           params: m.params,
           iter: m.iter,
+          seed: 7,
           mean: m.mean,
           sigma: m.sigma,
           eliteSucc: m.eliteSucc,
+        };
+        S.liveProvenance = {
+          source: 'in-browser-cem',
+          opt: 'cem',
+          seed: 7,
+          iters: m.iter,
+          eliteSuccessRate: m.eliteSucc,
         };
         $('bApply').disabled = false;
       }
@@ -663,13 +684,22 @@ function startWorker() {
       $('bStop').disabled = true;
       if (Array.isArray(m.params) && m.params.length === S.params.length) {
         S.params = Float64Array.from(m.params);
+        S.trained = null;
         S.lastWorkerResult = {
           kind: S.kind,
           params: m.params,
           iter: m.total,
+          seed: 7,
           mean: S.lastWorkerResult ? S.lastWorkerResult.mean : 0,
           sigma: S.lastWorkerResult ? S.lastWorkerResult.sigma : 0,
           eliteSucc: S.lastWorkerResult ? S.lastWorkerResult.eliteSucc : 0,
+        };
+        S.liveProvenance = {
+          source: 'in-browser-cem',
+          opt: 'cem',
+          seed: 7,
+          iters: m.total,
+          eliteSuccessRate: S.lastWorkerResult.eliteSucc,
         };
         $('bApply').disabled = false;
       }
@@ -693,6 +723,7 @@ function startWorker() {
   S.workerKind = S.kind;
   S.worker.postMessage({
     type: 'init', kind: S.kind,
+    options: brainOptions(S.trained),
     json: needsBrain ? S.raw : null,
     pop: needsBrain ? 32 : 48, seed: 7,
   });
@@ -701,25 +732,21 @@ function startWorker() {
 // --- weights export & provenance report --------------------------------------
 
 function buildWeightsJSON(overrides = {}) {
-  const b = S.brain.brain;
-  const base = S.trained || {};
-  const params = overrides.params ? Array.from(overrides.params) : Array.from(S.params);
-  return {
+  const payload = buildWeightsPayload({
     kind: S.kind,
-    brainName: S.brain.name,
-    brainSummary: S.brain.summary(),
-    nParams: S.brain.nParams,
-    params,
-    successRate: overrides.successRate ?? base.successRate ?? 0,
-    pickupRate: overrides.pickupRate ?? base.pickupRate ?? null,
-    shotsPerEpisode: overrides.shotsPerEpisode ?? base.shotsPerEpisode ?? null,
-    iters: overrides.iters ?? base.iters ?? 0,
-    seed: overrides.seed ?? base.seed ?? 7,
-    obs: C.OBS,
-    act: C.ACT,
-    ...(b ? { hid: b.k1, k2: b.k2 } : { hid: C.HID }),
-    ...(overrides.source ? { source: overrides.source } : (base.source ? { source: base.source } : {})),
-  };
+    brain: S.brain,
+    params: overrides.params ?? S.params,
+    trained: S.trained,
+    liveProvenance: overrides.source ? {
+      source: overrides.source,
+      opt: overrides.opt ?? 'cem',
+      seed: overrides.seed ?? 7,
+      iters: overrides.iters ?? 0,
+      eliteSuccessRate: overrides.eliteSuccessRate ?? null,
+    } : S.liveProvenance,
+    dropM2: S.trained?.dropM2 ?? null,
+  });
+  return payload;
 }
 
 function downloadJSON(obj, filename) {
@@ -776,9 +803,9 @@ function buildReport() {
       ...b.meta,
     };
     rep.approximation = 'The 151.9M-edge connectome is pruned to a 3-layer ' +
-      'senses -> m1 -> m2 -> motor-domain backbone. Every weight is a real ' +
-      'MaleCNS synapse count; only gains and biases are trained. ' +
-      'Nothing in a fly connectome encodes shooting a basketball.';
+      'senses -> m1 -> m2 -> motor-domain backbone. The hidden m1->m2 wiring is ' +
+      'fixed MaleCNS synapse data; sensory/neuron gains, biases, and motor readout ' +
+      'weights are trained. Nothing in a fly connectome encodes shooting a basketball.';
     rep.pruning = {
       ...b.prune,
       m1: { count: b.k1, excitatory: Array.from(b.sign1).filter((s) => s > 0).length },

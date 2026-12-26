@@ -30,7 +30,7 @@ import { homedir } from 'node:os';
 
 import * as C from '../src/config.js';
 import { makeEnv, makeRng, observe, step, reset } from '../src/sim.js';
-import { makeBrain } from '../src/factory.js';
+import { makeBrain, brainOptions } from '../src/factory.js';
 import { loadBrainJSON } from './brainfile.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -40,7 +40,7 @@ const DEFAULT_WEIGHTS = {
   cns: 'weights.json',
   mlp: 'weights-mlp-control.json',
   'cns-shuffled': 'weights-shuffled.json',
-  'mlp-matched': 'weights-mlp-matched.json',
+  'mlp-matched': 'weights-mlp-matched-lr001.json',
 };
 
 const MIME_TYPES = {
@@ -421,13 +421,14 @@ export function simulateSeed(brain, params, seed) {
   for (let k = 0; k < C.EPISODE_STEPS; k++) {
     const prevHolding = env.holding;
     const prevShots = env.shots;
+    const preFlyX = env.fly.p[0], preFlyY = env.fly.p[1], preFlyZ = env.fly.p[2];
     brain.forward(params, observe(env), act);
     const over = step(env, act);
 
     if (!prevHolding && env.holding && pickupStep < 0) pickupStep = k + 1;
     if (env.shots > prevShots && releaseStep < 0) {
       releaseStep = k + 1;
-      releaseDist = Math.hypot(env.fly.p[0] - h.x, env.fly.p[1] - h.y, env.fly.p[2] - h.z);
+      releaseDist = Math.hypot(preFlyX - h.x, preFlyY - h.y, preFlyZ - h.z);
     }
     if (releaseStep >= 0 && env.ball.p[1] > apexY) apexY = env.ball.p[1];
     if (env.scored) {
@@ -547,9 +548,12 @@ async function main() {
   }
 
   const weightsData = JSON.parse(readFileSync(weightsPath, 'utf8'));
-  const needsBrain = kind === 'cns' || kind === 'cns-shuffled';
+  if (weightsData.kind && weightsData.kind !== kind) {
+    throw new Error(`Expected ${kind} weights in ${weightsPath}, received ${weightsData.kind}`);
+  }
+  const needsBrain = kind !== 'mlp';
   const brainJson = needsBrain ? loadBrainJSON() : null;
-  const brain = makeBrain(kind, brainJson);
+  const brain = makeBrain(kind, brainJson, brainOptions(weightsData));
 
   if (!Array.isArray(weightsData.params) || weightsData.params.length !== brain.nParams) {
     throw new Error(

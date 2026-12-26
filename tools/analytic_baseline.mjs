@@ -39,6 +39,7 @@ export const BALL_DT = C.DT * C.SUBSTEPS;            // the ball integrates once
 export const HOOP_P = Object.freeze([C.HOOP.x, C.HOOP.y, C.HOOP.z]);
 export const SCORE_R = C.HOOP.r + C.BALL_R * 0.3;      // the sim's swish radius in the rim plane
 export const LOCKED_SEED = 900001;
+export const LOCKED_SEEDS = Object.freeze([900001, 731946217]);
 const LIFT = 0.12;                                     // release lift fraction along the body up axis (sim.js)
 
 // --- exact ball forward model -------------------------------------------------
@@ -460,8 +461,8 @@ const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
 // Run any obs->act policy on N consecutive starts from makeRng(seed) (the same
 // protocol tools/train.mjs uses) and measure every release against the sim.
 export function evaluateController(policyFn, { seed = 77777, episodes = 200, allowLocked = false } = {}) {
-  if (seed === LOCKED_SEED && !allowLocked) {
-    throw new Error(`seed ${LOCKED_SEED} is the locked final held-out seed; use a dev seed (77777 / 4242)`);
+  if (LOCKED_SEEDS.includes(Number(seed)) && !allowLocked) {
+    throw new Error(`seed ${seed} is a locked final held-out seed; use a dev seed (77777 / 4242)`);
   }
   const env = makeEnv(makeRng(1));
   const rng = makeRng(seed);
@@ -475,11 +476,11 @@ export function evaluateController(policyFn, { seed = 77777, episodes = 200, all
     let epShots = 0, epFirstScored = false;
     for (let n = 0; n < C.EPISODE_STEPS; n++) {
       const wasHolding = env.holding;
+      const preFlyX = env.fly.p[0], preFlyY = env.fly.p[1], preFlyZ = env.fly.p[2];
       policyFn(observe(env), act);
       const fin = step(env, act);
       if (wasHolding && !env.holding) {
-        const f = env.fly.p;
-        const rd = Math.hypot(f[0] - h.x, f[1] - h.y, f[2] - h.z);
+        const rd = Math.hypot(preFlyX - h.x, preFlyY - h.y, preFlyZ - h.z);
         relDist.push(rd);
         relSpeed.push(Math.hypot(env.ball.v[0], env.ball.v[1], env.ball.v[2]));
         if (pending) rimMiss.push(pending.closest);

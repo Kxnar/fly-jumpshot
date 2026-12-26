@@ -40,6 +40,9 @@ function makeMlp(kind, name, hid) {
 export function makeBrain(kind, brainJson, opts = {}) {
   if (!KINDS.includes(kind)) throw new Error(`unknown brain kind '${kind}' (expected ${KINDS.join(', ')})`);
   if (kind === 'mlp') return makeMlp(kind, 'placeholder MLP (NOT the connectome)', C.HID);
+  if (kind === 'mlp-matched' && !brainJson && Number.isInteger(opts.hid) && opts.hid > 0) {
+    return makeMlp(kind, 'parameter-matched MLP (NOT the connectome)', opts.hid);
+  }
   if (!brainJson) throw new Error(`makeBrain('${kind}') needs the parsed brain.json`);
 
   const shuffled = kind === 'cns-shuffled';
@@ -74,5 +77,16 @@ export function makeBrain(kind, brainJson, opts = {}) {
         `${brain.channels.length} sensory modalities -> [${brain.domains.join(' ')}]`,
       ].join(' | ');
     },
+  };
+}
+
+// Reconstruct the training configuration in every replay path.
+export function brainOptions(w) {
+  return {
+    encoder: w?.encoder,
+    inputMode: w?.inputMode,
+    dropM2: w?.dropM2,
+    shuffleSeed: w?.shuffle?.seed,
+    hid: w?.hid,
   };
 }

@@ -15,16 +15,39 @@ let inv = 1;
 for (let i = 0; i < 5; i++) inv = Math.imul(inv, 2 - Math.imul(STEP, inv));
 const position = (seed) => Math.imul(seed | 0, inv) >>> 0;
 
+export const LOCKED_EVAL_SEEDS = Object.freeze([900001, 731946217]);
+
+export function assertUnlockedSeed(seed, allowLocked = false) {
+  if (!allowLocked && LOCKED_EVAL_SEEDS.includes(Number(seed))) {
+    throw new Error(`seed ${seed} is a locked final evaluation bank; pass --allow-locked only for the locked final evaluation`);
+  }
+}
+
 export function overlaps([seedA, nA], [seedB, nB]) {
   const gap = (from, to) => (position(to) - position(from)) >>> 0;
   return gap(seedA, seedB) < nA * DRAWS || gap(seedB, seedA) < nB * DRAWS;
 }
 
-// Each argument is a [seed, episodes] stream.
-export function assertDisjoint(train, held) {
-  for (const h of held) {
-    if (overlaps(train, h)) throw new Error(`training starts overlap evaluation seed ${h[0]}; pick another --seed`);
+export function checkBanks(banks) {
+  for (const [seed, n] of banks) {
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
+        !Number.isInteger(n) || n < 1 || n * DRAWS > 2 ** 32) {
+      throw new Error(`Invalid start bank: seed ${seed}, size ${n}`);
+    }
   }
+  for (let i = 0; i < banks.length; i++) {
+    for (let j = i + 1; j < banks.length; j++) {
+      if (overlaps(banks[i], banks[j])) {
+        throw new Error(`start bank (${banks[i][0]}, ${banks[i][1]}) overlaps start bank (${banks[j][0]}, ${banks[j][1]})`);
+      }
+    }
+  }
+}
+
+// Each argument is a [seed, episodes] stream. Checks every pair (including
+// validation vs evaluation) as well as bank size validity.
+export function assertDisjoint(train, held) {
+  checkBanks([train, ...held]);
 }
 
 // Singular values of a row-major rows x cols matrix, largest first (one-sided Jacobi).
