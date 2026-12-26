@@ -82,7 +82,7 @@ export function makePPO(rng, brain, opts = {}) {
     critic: makeCritic(rng, opts.criticHidden ?? 64),
     adam: makeAdam(brain.nParams),
     adamStd: makeAdam(C.ACT),
-    env: makeEnv(rng),
+    env: makeEnv(rng, opts.rule),
     episodes,                             // per iteration, each from a new start
     epochs: opts.epochs ?? 4,
     minibatch: opts.minibatch ?? 512,
@@ -137,6 +137,7 @@ export function ppoIteration(ppo, startRng) {
       buf.v[n] = critic.forward(x);
       const before = env.reward;
       over = step(env, brain.squash(noisy, act));
+      while (!over && env.k >= C.EPISODE_STEPS) over = step(env);
       buf.r[n] = (env.reward - before) * ppo.rewardScale;
       buf.end[n] = over ? 1 : 0;
     }

@@ -21,6 +21,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join } from 'node:path';
 
+import { checkRule } from '../src/rule.js';
 import * as C from '../src/config.js';
 import { makeEnv, makeRng, runEpisode } from '../src/sim.js';
 import { makeCEM, trainIteration, bestParams } from '../src/cem.js';
@@ -28,7 +29,7 @@ import { makeES, esIteration } from '../src/es.js';
 import { makePPO, ppoIteration } from '../src/ppo.js';
 import { makeBrain } from '../src/factory.js';
 import { loadBrainJSON, BRAIN_PATH } from './brainfile.mjs';
-import { startSeed, assertDisjoint, matrixRank, wilson } from './evalkit.mjs';
+import { startSeed, checkBanks, matrixRank, wilson } from './evalkit.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -41,6 +42,9 @@ function arg(name, dflt) {
   return v === undefined || v.startsWith('--') ? true : (isNaN(Number(v)) ? v : Number(v));
 }
 
+const rule = checkRule(arg('rule', 'legacy'));
+const validationOnly = arg('validation-only', false);
+if (validationOnly !== false && validationOnly !== true) throw new Error('--validation-only is a flag');
 const kind = arg('brain', 'cns');
 const opt = arg('opt', 'ppo');
 if (!['ppo', 'es', 'cem'].includes(opt)) throw new Error(`unknown --opt '${opt}' (expected ppo, es or cem)`);
@@ -75,6 +79,7 @@ const search = opt === 'ppo'
 const unknown = process.argv.slice(2).filter((a) => a.startsWith('--') && !known.has(a));
 if (unknown.length) throw new Error(`unknown option(s) for --opt ${opt}: ${unknown.join(' ')}`);
 
+console.log(`rule=${rule}`);
 console.log(`brain: ${brain.name}`);
 console.log(`       ${brain.summary()}`);
 const rank = brain.brain ? matrixRank(brain.brain.Ws, brain.brain.k1, C.OBS) : null;
@@ -86,7 +91,13 @@ console.log(`episodes=${C.EPISODE_STEPS} steps @ ${C.CONTROL_HZ} Hz  shot-bonus 
 // Training starts come from their own seed so they do not depend on the brain:
 // two arms with the same --seed train on the same starts.
 const startBase = (Math.imul(seed, 0x9e3779b1) ^ 0x5bd1e995) >>> 0;
-const env = makeEnv(makeRng(0));
+const env = makeEnv(makeRng(0), rule);
+const starts = opt === 'ppo' ? iters * search.episodes
+  : opt === 'es' ? iters * search.batch * (search.sharedStarts ? 1 : search.pairs)
+  : iters * search.pop + Math.floor(iters / 5) * 24; // includes CEM verification upper bound
+const banks = [[startBase, starts], [valSeed, valEpisodes]];
+if (!validationOnly) banks.push([evalSeed, evalEpisodes]);
+checkBanks(banks);
 
 function play(params, base, episodes) {
   const fn = brain.bindParams(params);
@@ -99,14 +110,14 @@ function play(params, base, episodes) {
     shots += r.shots;
   }
   const n = episodes.length;
-  return { reward: reward / n, scored: scored / n, pickup: pickup / n, shots: shots / n };
+  return { makes: scored, reward: reward / n, scored: scored / n, pickup: pickup / n, shots: shots / n };
 }
 const upTo = (n) => Array.from({ length: n }, (_, e) => e);
 const show = (r) => `succ=${(r.scored * 100).toFixed(1).padStart(5)}%  pickup=${(r.pickup * 100).toFixed(1).padStart(5)}%` +
                     `  shots/ep=${r.shots.toFixed(2)}  return=${r.reward.toFixed(1)}`;
 
 const rng = makeRng(seed);
-const s = { ppo: makePPO, es: makeES, cem: makeCEM }[opt](rng, brain, search);
+const s = { ppo: makePPO, es: makeES, cem: makeCEM }[opt](rng, brain, { ...search, rule });
 let episodesRun = 0;
 let nextStart = 0;
 const iterate = {
@@ -114,7 +125,7 @@ const iterate = {
   es: () => esIteration(s, (p, eps) => { episodesRun += eps.length; return play(p, startBase, eps); }),
   cem: () => trainIteration(s, (p) => { episodesRun++; return play(p, startBase, [nextStart++]); }),
 }[opt];
-const usedStarts = () => (opt === 'cem' ? nextStart : s.episode);
+
 
 // Selection happens on validation starts only.
 let best = null;
@@ -132,7 +143,6 @@ console.log(`iter     0  val ${show(checkpoint(s.mean))}`);
 for (let i = 1; i <= iters; i++) {
   iterate();
   if (i % evalEvery === 0 || i === iters) {
-    assertDisjoint([startBase, usedStarts()], [[valSeed, valEpisodes], [evalSeed, evalEpisodes]]);
     const r = checkpoint(s.mean);
     curve.push({ iter: i, episodes: episodesRun, ...r });
     if (opt === 'ppo') s.lastStd = Array.from(s.logStd, (v) => Math.exp(v).toFixed(2)).join('/');
@@ -143,23 +153,23 @@ for (let i = 1; i <= iters; i++) {
 if (opt === 'cem') checkpoint(bestParams(s));
 const trainSeconds = (Date.now() - t0) / 1000;
 
-const final = play(best.params, evalSeed, upTo(evalEpisodes));
-const ci = wilson(final.scored * evalEpisodes, evalEpisodes);
+const final = validationOnly ? null : play(best.params, evalSeed, upTo(evalEpisodes));
+const ci = final && wilson(final.makes, evalEpisodes);
 console.log(`\ntrained ${iters} iters, ${episodesRun} episodes, ${trainSeconds.toFixed(0)}s; kept iter ${best.iter} (val ${(best.val.scored * 100).toFixed(1)}%)`);
-console.log(`held out: ${show(final)}  95% CI [${ci.map((v) => (v * 100).toFixed(1)).join(', ')}]` +
+if (final) console.log(`held out: ${show(final)}  95% CI [${ci.map((v) => (v * 100).toFixed(1)).join(', ')}]` +
             `  (N=${evalEpisodes}, seed ${evalSeed})`);
 
 writeFileSync(out, JSON.stringify({
-  kind,
+  kind, rule,
   brainName: brain.name,
   brainSummary: brain.summary(),
   nParams: brain.nParams,
   params: Array.from(best.params),
-  successRate: final.scored,
-  pickupRate: final.pickup,
-  shotsPerEpisode: final.shots,
-  heldOut: { seed: evalSeed, episodes: evalEpisodes, ...final, ci95: ci },
-  validation: { seed: valSeed, episodes: valEpisodes, iter: best.iter, ...best.val },
+  ...(final ? {
+    successRate: final.scored, pickupRate: final.pickup, shotsPerEpisode: final.shots,
+    heldOut: { rule, seed: evalSeed, episodes: evalEpisodes, ...final, ci95: ci },
+  } : {}),
+  validation: { rule, seed: valSeed, episodes: valEpisodes, iter: best.iter, ...best.val },
   opt, search, iters, seed, episodesRun, trainSeconds, curve,
   shotBonusCap: C.SHOT_BONUS_CAP,
   obs: C.OBS, act: C.ACT,
@@ -172,6 +182,7 @@ writeFileSync(out, JSON.stringify({
 }));
 console.log(`wrote ${out}`);
 
+if (!final) process.exit(0);
 if (final.scored < minSucc) {
   console.error(`FAIL: success rate ${(final.scored * 100).toFixed(1)}% below required ${(minSucc * 100).toFixed(0)}%`);
   process.exit(1);

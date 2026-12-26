@@ -6,6 +6,7 @@
 // release impulse is the leg push, so the shot is aimed by where the fly is
 // pointing and how hard it pushes.
 
+import { checkRule } from './rule.js';
 import * as C from './config.js';
 
 export function makeRng(seed) {
@@ -31,9 +32,9 @@ export function bodyAxes(yaw, pitch, out = {}) {
   return out;
 }
 
-export function makeEnv(rng) {
+export function makeEnv(rng, rule = 'legacy') {
   return {
-    rng,
+    rng, rule: checkRule(rule), crossing: null,
     fly: { p: [0, 0, 0], v: [0, 0, 0], yaw: Math.PI, pitch: 0, yawRate: 0, pitchRate: 0, thrust: 0 },
     ball: { p: [0, 0, 0], v: [0, 0, 0] },
     ballPrevZ: 0,
@@ -70,6 +71,7 @@ export function reset(env, rng = env.rng) {
   ball.p[2] = 1.2 + rng() * 2.8;
   ball.v[0] = ball.v[1] = ball.v[2] = 0;
 
+  env.crossing = null;
   env.ballPrevZ = ball.p[2];
   env.holding = false;
   env.heldFor = 0;
@@ -162,17 +164,49 @@ function flyStep(env, act, dt) {
   }
 }
 
+export function downwardCrossing(x, y, z, p, h = C.HOOP) {
+  if (!(y > h.y && p[1] <= h.y)) return null;
+  const fraction = (y - h.y) / (y - p[1]);
+  const cx = x + fraction * (p[0] - x), cz = z + fraction * (p[2] - z);
+  return { point: [cx, h.y, cz], offset: Math.hypot(cx - h.x, cz - h.z), fraction };
+}
+
+function advanceBall(p, v, dt) {
+  const speed = Math.hypot(v[0], v[1], v[2]);
+  const drag = C.BALL_DRAG * speed;
+  for (let j = 0; j < 3; j++) {
+    v[j] -= drag * v[j] * dt;
+    if (j === 1) v[j] -= C.G * dt;
+    p[j] += v[j] * dt;
+  }
+}
+
+// Grade even short releases. Find the closest point on the descending
+// segments of the same damped flight the simulator will integrate.
+export function hoopMiss(position, velocity) {
+  const p = position.slice(), v = velocity.slice(), h = C.HOOP;
+  let best = Infinity;
+  do {
+    const x = p[0] - h.x, y = p[1] - h.y, z = p[2] - h.z;
+    advanceBall(p, v, C.CONTROL_DT);
+    if (v[1] > 0) continue;
+    const dx = v[0] * C.CONTROL_DT, dy = v[1] * C.CONTROL_DT, dz = v[2] * C.CONTROL_DT;
+    const dot = x * dx + y * dy + z * dz;
+    const t = Math.max(0, Math.min(1, -dot / (dx * dx + dy * dy + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x + t * dx, y + t * dy, z + t * dz));
+  } while (p[1] > C.BALL_R || v[1] > 0);
+  return best;
+}
+
 function ballStep(env, dt) {
   const { ball } = env;
   const h = C.HOOP;
-  const speed = Math.hypot(ball.v[0], ball.v[1], ball.v[2]);
-  const drag = C.BALL_DRAG * speed;
-
+  const x = ball.p[0], y = ball.p[1];
   env.ballPrevZ = ball.p[2];
-  for (let j = 0; j < 3; j++) {
-    ball.v[j] -= drag * ball.v[j] * dt;
-    if (j === 1) ball.v[j] -= C.G * dt;
-    ball.p[j] += ball.v[j] * dt;
+  advanceBall(ball.p, ball.v, dt);
+  if (env.rule === 'hoop') {
+    env.crossing = downwardCrossing(x, y, env.ballPrevZ, ball.p);
+    if (env.crossing && env.crossing.offset < h.r - C.BALL_R) env.scored = true;
   }
 
   if (ball.p[1] < C.BALL_R) {
@@ -193,7 +227,7 @@ function ballStep(env, dt) {
   }
 
   // Rim-plane crossing: swish if it passes inside the ring.
-  if (env.ballPrevZ > h.z && ball.p[2] <= h.z && ball.v[2] < -0.1) {
+  if (env.rule === 'legacy' && env.ballPrevZ > h.z && ball.p[2] <= h.z && ball.v[2] < -0.1) {
     const off = Math.hypot(ball.p[0] - h.x, ball.p[1] - h.y);
     if (off < h.r + C.BALL_R * 0.3) env.scored = true;
   }
@@ -279,7 +313,7 @@ function legStep(env, act) {
     }
     const h = C.HOOP;
     const rimDist = dist(fly.p[0], fly.p[1], fly.p[2], h.x, h.y, h.z);
-    const miss = shotMiss(grip, ball.v, [h.x, h.y, h.z]);
+    const miss = env.rule === 'hoop' ? hoopMiss(ball.p, ball.v) : shotMiss(grip, ball.v, [h.x, h.y, h.z]);
     env.shotBonus = rimDist >= C.SHOT_MIN_DIST
       ? C.SHOT_BONUS_MAX * Math.max(0, 1 - miss / C.SHOT_MISS_SCALE)
       : 0;
@@ -310,7 +344,11 @@ function objectiveDist(env, carrying) {
 }
 
 export function done(env) {
-  return env.k >= C.EPISODE_STEPS || env.scored || env.landed ||
+  // No extra decisions after the buzzer. Follow a released ball until
+  // it descends through rim height or can no longer reach it.
+  const inFlight = env.rule === 'hoop' && !env.holding && env.shots > 0 &&
+    (env.ball.p[1] > C.HOOP.y || env.ball.v[1] > 0);
+  return (env.k >= C.EPISODE_STEPS && !inFlight) || env.scored || env.landed ||
          Math.abs(env.ball.p[0]) > C.BOUNDS.x ||
          env.ball.p[2] < C.BOUNDS.zBack || env.ball.p[2] > C.BOUNDS.zFront;
 }
@@ -318,6 +356,13 @@ export function done(env) {
 // One control step. `act` holds ACT values: pitch, yaw, thrust, grab, shot power,
 // each in [-1, 1] except thrust and shot power which are read on [0, 1].
 export function step(env, act) {
+  if (env.rule === 'hoop' && env.k >= C.EPISODE_STEPS) {
+    ballStep(env, C.CONTROL_DT);
+    env.t += C.CONTROL_DT;
+    env.k++;
+    if (env.scored) env.reward += C.SCORE_BONUS;
+    return done(env);
+  }
   if (env.cooldown > 0) env.cooldown = Math.max(0, env.cooldown - C.CONTROL_DT);
 
   // Freeze the objective across the step. Picking the ball up (or letting it
@@ -327,6 +372,7 @@ export function step(env, act) {
   const dPrev = objectiveDist(env, carrying);
 
   const prevScored = env.scored;
+  env.crossing = null;
   legStep(env, act);
   for (let s = 0; s < C.SUBSTEPS; s++) flyStep(env, act, C.DT);
   if (!env.holding) ballStep(env, C.DT * C.SUBSTEPS);
@@ -363,7 +409,8 @@ export function step(env, act) {
     env.bestShotBonus = Math.max(env.bestShotBonus, env.shotBonus);
     env.justReleased = false;
     env.shotBonus = 0;
-  } else if (!prevScored && env.scored) {
+  }
+  if (!prevScored && env.scored && (env.rule === 'hoop' || !carrying)) {
     env.reward += C.SCORE_BONUS;
   }
   return done(env);
@@ -373,8 +420,8 @@ export function runEpisode(env, policyFn, rng) {
   reset(env, rng);
   const act = new Float64Array(C.ACT);
   let steps = 0;
-  while (steps < C.EPISODE_STEPS) {
-    policyFn(observe(env), act);
+  for (;;) {
+    if (env.k < C.EPISODE_STEPS) policyFn(observe(env), act);
     if (step(env, act)) break;
     steps++;
   }

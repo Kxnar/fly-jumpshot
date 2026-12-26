@@ -27,6 +27,16 @@ export function assertDisjoint(train, held) {
   }
 }
 
+export function checkBanks(banks) {
+  for (const [seed, n] of banks) {
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
+        !Number.isInteger(n) || n < 1 || n * DRAWS > 2 ** 32) {
+      throw new Error(`Invalid start bank: seed ${seed}, size ${n}`);
+    }
+  }
+  for (let i = 0; i < banks.length; i++) assertDisjoint(banks[i], banks.slice(i + 1));
+}
+
 // Singular values of a row-major rows x cols matrix, largest first (one-sided Jacobi).
 export function singularValues(data, rows, cols) {
   const c = Array.from({ length: cols }, (_, j) => Float64Array.from({ length: rows }, (_, i) => data[i * cols + j]));

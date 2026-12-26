@@ -6,29 +6,33 @@
 // --save writes the file back out with this result as its held-out score.
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { weightsRule } from '../src/rule.js';
 import { makeEnv, makeRng, runEpisode } from '../src/sim.js';
 import { makeBrain } from '../src/factory.js';
 import { loadBrainJSON, BRAIN_PATH } from './brainfile.mjs';
-import { startSeed, wilson } from './evalkit.mjs';
+import { checkBanks, startSeed, wilson } from './evalkit.mjs';
 
 const opt = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? dflt : process.argv[i + 1]; };
 const w = JSON.parse(readFileSync(process.argv[2]));
 const n = Number(opt('eval', 200)), seed = Number(opt('eval-seed', 77777));
+const rule = weightsRule(w, opt('rule'));
+checkBanks([[seed, n]]);
 const brain = makeBrain(w.kind, w.kind === 'mlp' ? null : loadBrainJSON(opt('brain-file', BRAIN_PATH)),
   { encoder: w.encoder, inputMode: w.inputMode, dropM2: w.dropM2, shuffleSeed: w.shuffle?.seed });
 if (brain.nParams !== w.params.length) {
   throw new Error(`weights have ${w.params.length} parameters, this brain takes ${brain.nParams}: wrong --brain-file?`);
 }
 
-const fn = brain.bindParams(Float64Array.from(w.params)), env = makeEnv(makeRng(0));
-const h = { seed, episodes: n, reward: 0, scored: 0, pickup: 0, shots: 0 };
+const fn = brain.bindParams(Float64Array.from(w.params)), env = makeEnv(makeRng(0), rule);
+const h = { rule, seed, episodes: n, reward: 0, makes: 0, pickup: 0, shots: 0 };
 for (let e = 0; e < n; e++) {
   const r = runEpisode(env, fn, makeRng(startSeed(seed, e)));
-  h.reward += r.reward / n; h.scored += r.scored / n; h.pickup += r.pickup / n; h.shots += r.shots / n;
+  h.reward += r.reward / n; h.makes += Number(r.scored); h.pickup += Number(r.pickup); h.shots += r.shots;
 }
-h.ci95 = wilson(h.scored * n, n);
-console.log(`${brain.name}\nscored ${(100 * h.scored).toFixed(1)}% [${h.ci95.map((v) => (100 * v).toFixed(1)).join(', ')}]` +
+h.scored = h.makes / n; h.pickup /= n; h.shots /= n;
+h.ci95 = wilson(h.makes, n);
+console.log(`${brain.name} rule=${rule} makes=${h.makes}/${n}\nscored ${(100 * h.scored).toFixed(1)}% [${h.ci95.map((v) => (100 * v).toFixed(1)).join(', ')}]` +
   `  pickup ${(100 * h.pickup).toFixed(1)}%  shots/ep ${h.shots.toFixed(2)}  return ${h.reward.toFixed(1)}  (N=${n}, seed ${seed})`);
 if (opt('save')) {
-  writeFileSync(opt('save'), JSON.stringify({ ...w, heldOut: h, successRate: h.scored, pickupRate: h.pickup, shotsPerEpisode: h.shots }));
+  writeFileSync(opt('save'), JSON.stringify({ ...w, rule, heldOut: h, successRate: h.scored, pickupRate: h.pickup, shotsPerEpisode: h.shots }));
 }
