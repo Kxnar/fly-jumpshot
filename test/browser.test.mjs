@@ -43,11 +43,13 @@ describe('browser E2E (headless Chromium)', () => {
     const meta = await browser.cdp.evalValue(`({
       title: document.title,
       h1: document.querySelector('aside h1')?.textContent || '',
-      footer: document.getElementById('provenanceFooter')?.textContent || '',
+      footer: document.getElementById('provenanceFooter')?.innerText || '',
     })`);
     assert.match(meta.title, /ts fly ballin/);
     assert.match(meta.h1, /ts fly ballin/);
     assert.match(meta.footer, /MaleCNS v1\.0/);
+    assert.match(meta.footer, /Training adjusts gains, biases and motor readout weights/);
+    assert.doesNotMatch(meta.footer, /only the gains/i);
     assert.match(meta.footer, /CC-BY 4\.0/);
     assert.match(meta.footer, /Berg et al\./);
   });
@@ -241,9 +243,25 @@ describe('browser E2E (headless Chromium)', () => {
     assert.deepEqual(browser.pageErrors, []);
   });
 
-  it('opens the hoop pilot by default and reproduces its first validation make', async () => {
+  it('opens the median PPO MLP on the corrected rule and reproduces the demo', async () => {
     const { cdp } = browser;
-    await cdp.send('Page.navigate', { url: `${srv.baseUrl}/?manual=1&seed=4242` });
+    await cdp.send('Page.navigate', { url: `${srv.baseUrl}/?manual=1` });
+    await cdp.waitForCondition("window.__fly?.ready && window.__fly.env.rule === 'hoop-v2'");
+    const demo = await cdp.evalValue(`(() => {
+      const s = window.__fly;
+      let frame;
+      for (let i=0; i<140; i++) {
+        frame = s.stepOnce();
+        if (frame.over) break;
+      }
+      return [s.kind, s.trained.seed, frame.k, frame.scored];
+    })()`);
+    assert.deepEqual(demo,['mlp-matched',41,61,true]);
+  });
+
+  it('labels the original pilot and reproduces its first validation make', async () => {
+    const { cdp } = browser;
+    await cdp.send('Page.navigate', { url: `${srv.baseUrl}/?rule=hoop&manual=1&seed=4242` });
     await cdp.waitForCondition("window.__fly?.ready && window.__fly.env.rule === 'hoop'");
     const result = await cdp.evalValue(`(() => {
       const s = window.__fly;
@@ -254,6 +272,7 @@ describe('browser E2E (headless Chromium)', () => {
       }
       return { frame, validation: s.trained.validation, vy: s.env.ball.v[1] };
     })()`);
+    assert.match(await cdp.evalValue("document.getElementById('hudSub').innerText"), /Validation pilot/);
     assert.equal(result.validation.makes, 89);
     assert.equal(result.frame.k, 76);
     assert.ok(result.frame.scored && result.vy < 0);

@@ -17,6 +17,7 @@
 // Also exports headless browser utilities (findChromium, startStaticServer,
 // launchHeadlessChrome, CDPClient) for reuse by test/browser.test.mjs.
 
+import { gunzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
 import {
   accessSync, constants, copyFileSync, createReadStream, existsSync,
@@ -549,7 +550,8 @@ async function main() {
     );
   }
 
-  const weightsData = JSON.parse(readFileSync(weightsPath, 'utf8'));
+  const bytes = readFileSync(weightsPath);
+  const weightsData = JSON.parse(weightsPath.endsWith('.gz') ? gunzipSync(bytes) : bytes);
   const rule = weightsRule(weightsData, args.rule);
   if (weightsData.kind !== kind) throw new Error(`Expected ${kind} weights, received ${weightsData.kind}`);
   const needsBrain = kind !== 'mlp';

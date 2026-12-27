@@ -1,6 +1,19 @@
 # Reproducing the experiments
 
-## Horizontal hoop (`--rule hoop`, main task)
+## Corrected hoop (`--rule hoop-v2`)
+
+Run `npm run serve` with Node 22 or later and open [the viewer](http://127.0.0.1:8080/). No npm install is needed. The demo and the paired controls use PPO seed 41. The browser decompresses their frozen weights with the built-in DecompressionStream API.
+
+Capture requires Chromium and, for animated WebP, ffmpeg at `/usr/bin/ffmpeg`. Set `CHROME_PATH` to your Chromium executable if the Playwright cache is empty.
+
+```sh
+CHROME_PATH=/path/to/chromium node tools/capture_demo.mjs --rule hoop-v2 --brain mlp-matched --weights results/confirmation/C-41-mlp-matched.json.gz --cam broadcast --seed 4343 --out-clip shot.webp
+node tools/confirmation.mjs
+```
+
+The sign audit reads two original MaleCNS v1.0 tables, checks all selected signs and records zero-based graph indices, type IDs and source hashes without changing the graph. With the Python dependencies below, run `python3 tools/sign_defaults.py /path/to/malecns-feather` and compare the result with [the saved record](../results/sign-defaults.json).
+
+## Original horizontal hoop (`--rule hoop`)
 
 Under `--rule hoop`, a free ball must descend through the drawn horizontal ring at `y = 3.70 m` (`x = 0, z = -12.0 m`). The simulator interpolates `x` and `z` across the downward crossing of `y = 3.70 m` and requires the centre offset to be strictly below `HOOP.r - BALL_R = 0.95 - 0.42 = 0.53 m` (whole ball inside the ring at the crossing instant). There are no physical rim or backboard collisions. The 4 m release threshold affects shaping only.
 
@@ -10,13 +23,14 @@ All controllers keep the same 26 observations, 5 commands, start distribution, a
 
 `node tools/check_hoop_results.mjs` checks the archived graph and checkpoint hashes, learning-rate choices, per-run counts, means, standard deviations and paired differences without simulating new starts. The [archive guide](../results/hoop/README.md) describes what the check covers.
 
-The viewer shows a separate seed 1 pilot that made 89/100 on the validation starts used to select it. It is excluded from the five-run comparison.
+The original hoop mode shows a separate seed 1 pilot that made 89/100 on the validation starts used to select it. It is excluded from the five-run comparison.
 
-Run `npm run serve` and open `http://127.0.0.1:8080/` to watch the horizontal-hoop pilot (select **legacy target** in the UI to replay the earlier vertical-target controllers).
+Run `npm run serve` and open `http://127.0.0.1:8080/?rule=hoop` to watch the horizontal-hoop pilot (select **legacy target** in the UI to replay the earlier vertical-target controllers).
 
 ```bash
 node tools/analytic_baseline.mjs --rule hoop --seed 4343 --episodes 500
 node tools/train.mjs --rule hoop --brain cns --seed 1 --iters 400 --lr 0.003 --eval-every 20 --val-seed 4242 --val 100 --validation-only --out /tmp/pilot.json
+# Requires Chromium. Set CHROME_PATH if Chromium is outside the Playwright cache.
 node tools/capture_demo.mjs --rule hoop --brain cns --seed 4242 --out-image /tmp/shot-hoop.png
 ```
 
@@ -31,8 +45,9 @@ node tools/diagnose_policy.mjs --rule hoop --compare results/hoop/final-cns-s21-
 Zero npm dependencies (pure ES modules on Node 22+; Python 3 with `pyarrow` + `numpy` only if rebuilding `brain.json` from the ~1.1 GB MaleCNS feather files).
 
 ```bash
-# Run full JS test suite (physics, hoop rule, connectome, stats, shuffle, review regression, browser E2E)
+# Browser tests skip without Chromium. Set CHROME_PATH=/path/to/chromium if needed.
 npm test
+CHROME_PATH=/path/to/chromium node --test test/browser.test.mjs
 
 # Run gradient, rank, and shuffle invariant checks
 node tools/verify_brain.mjs
@@ -51,7 +66,7 @@ node tools/analytic_baseline.mjs --episodes 500 --seed 888888
 # Benchmark physics, forward pass, and CEM iteration throughput
 npm run bench
 
-# Launch browser viewer (horizontal hoop pilot by default; legacy target selectable)
+# Launch browser viewer (corrected hoop and matched MLP by default; legacy target selectable)
 npm run serve   # http://127.0.0.1:8080/
 ```
 

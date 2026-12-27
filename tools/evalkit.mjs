@@ -19,7 +19,7 @@ let inv = 1;
 for (let i = 0; i < 5; i++) inv = Math.imul(inv, 2 - Math.imul(STEP, inv));
 const position = (seed) => Math.imul(seed | 0, inv) >>> 0;
 
-export const LOCKED_EVAL_SEEDS = Object.freeze([900001, 731946217]);
+export const LOCKED_EVAL_SEEDS = Object.freeze([900001, 731946217, 1847362051]);
 
 export function assertUnlockedSeed(seed, allowLocked = false) {
   if (!allowLocked && LOCKED_EVAL_SEEDS.includes(Number(seed))) {

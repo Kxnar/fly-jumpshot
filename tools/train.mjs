@@ -18,10 +18,11 @@
 //
 // Exit code 0 only if the final controller scores above --min-succ.
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join } from 'node:path';
 
+import { loadSolverStart } from './solver_start.mjs';
 import { checkRule } from '../src/rule.js';
 import * as C from '../src/config.js';
 import { makeEnv, makeRng, runEpisode } from '../src/sim.js';
@@ -51,6 +52,10 @@ const opt = arg('opt', 'ppo');
 if (!['ppo', 'es', 'cem'].includes(opt)) throw new Error(`unknown --opt '${opt}' (expected ppo, es or cem)`);
 const iters = arg('iters', 400);
 const seed = arg('seed', 12345);
+const solverStart = arg('solver-start');
+if (solverStart !== undefined && (opt !== 'ppo' || rule !== 'hoop-v2' || !validationOnly)) {
+  throw Error('--solver-start requires validation-only PPO on hoop-v2');
+}
 const evalEvery = arg('eval-every', 25);
 const valEpisodes = arg('val', 100);
 const valSeed = arg('val-seed', 4242);
@@ -72,7 +77,8 @@ const brainDigest = kind === 'mlp' ? null : brainSha256(brainFile);
 const brain = makeBrain(kind, kind === 'mlp' ? null : loadBrainJSON(brainFile), brainOpts);
 
 const search = opt === 'ppo'
-  ? { episodes: arg('episodes', 64), epochs: arg('epochs', 4), minibatch: arg('minibatch', 512), lr: arg('lr', 3e-3),
+  ? { requireHeight: arg('require-height', false), curriculum: arg('curriculum', 0),
+      episodes: arg('episodes', 64), epochs: arg('epochs', 4), minibatch: arg('minibatch', 512), lr: arg('lr', 3e-3),
       lrFinal: arg('lr-final', arg('lr', 3e-3) * 0.1), criticLr: arg('critic-lr', 1e-3), logStd: arg('log-std', -0.5),
       gamma: arg('gamma', 0.99), lambda: arg('lambda', 0.95), entropy: arg('entropy', 0), targetKl: arg('target-kl', 0.03), iters }
   : opt === 'es'
@@ -102,6 +108,11 @@ const starts = opt === 'ppo' ? iters * search.episodes
   : iters * search.pop + Math.floor(iters / 5) * 24; // includes CEM verification upper bound
 const banks = [[startBase, Math.max(1, starts)], [valSeed, valEpisodes]];
 if (!validationOnly) banks.push([evalSeed, evalEpisodes]);
+let initial;
+if (solverStart !== undefined) {
+  initial = loadSolverStart(JSON.parse(readFileSync(solverStart, 'utf8')), brain, brainDigest, seed, valSeed, valEpisodes);
+  banks.push([initial.trainingStarts.seed, initial.trainingStarts.episodes]);
+}
 checkBanks(banks);
 
 function play(params, base, episodes) {
@@ -123,6 +134,8 @@ const show = (r) => `succ=${(r.scored * 100).toFixed(1).padStart(5)}%  pickup=${
 
 const rng = makeRng(seed);
 const s = { ppo: makePPO, es: makeES, cem: makeCEM }[opt](rng, brain, { ...search, rule });
+// Keep the critic and PPO random stream identical to a cold start.
+if (initial) s.mean.set(initial.params);
 let episodesRun = 0;
 let nextStart = 0;
 const iterate = {
@@ -165,6 +178,8 @@ if (final) console.log(`held out: ${show(final)}  95% CI [${ci.map((v) => (v * 1
 
 writeFileSync(out, JSON.stringify({
   kind, rule,
+  ...(initial ? { solverStart: { teacher: initial.teacher, method: initial.opt,
+    validation: initial.validation, trainingStarts: initial.trainingStarts } } : {}),
   trainingStarts: { seed: startBase, episodes: opt === 'cem' ? nextStart : s.episode },
   brainName: brain.name,
   brainSummary: brain.summary(),

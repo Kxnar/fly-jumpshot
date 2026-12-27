@@ -1,0 +1,1662 @@
+{
+  "bank": 4242,
+  "n": 100,
+  "rows": [
+    {
+      "setting": "A0",
+      "kind": "cns",
+      "seed": 2,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        37,
+        1,
+        0,
+        1,
+        1,
+        6,
+        12
+      ],
+      "saturation": [
+        0,
+        12,
+        0,
+        0,
+        2
+      ],
+      "actions": 5430,
+      "first": 86,
+      "firstMade": 37,
+      "below": 18,
+      "short": 10,
+      "long": 3,
+      "lateral": 18,
+      "speedFix": 10,
+      "headingFix": 16,
+      "speedSum": 854.5844981911746,
+      "headingErrorSum": 653.9524012667672,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 37,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 86,
+          "pickups": 86
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 37,
+          "releases": 39,
+          "pickups": 39
+        },
+        "timing": {
+          "makes": 46,
+          "rescued": 9,
+          "lost": 0,
+          "releases": 46,
+          "pickups": 86
+        },
+        "push": {
+          "makes": 46,
+          "rescued": 9,
+          "lost": 0,
+          "releases": 86,
+          "pickups": 86
+        },
+        "timingPush": {
+          "makes": 61,
+          "rescued": 24,
+          "lost": 0,
+          "releases": 61,
+          "pickups": 86
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 37,
+          "releases": 39,
+          "pickups": 39
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 63,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "cns",
+      "seed": 3,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "saturation": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actions": 5912,
+      "first": 100,
+      "firstMade": 0,
+      "below": 100,
+      "short": 0,
+      "long": 0,
+      "lateral": 0,
+      "speedFix": 0,
+      "headingFix": 0,
+      "speedSum": 1158.9853788092244,
+      "headingErrorSum": 919.2901611863525,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 81
+        },
+        "timing": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 100
+        },
+        "push": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timingPush": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 100
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 81,
+          "pickups": 81
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 100,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "cns",
+      "seed": 4,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        10,
+        3,
+        4,
+        9
+      ],
+      "saturation": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actions": 4926,
+      "first": 89,
+      "firstMade": 10,
+      "below": 0,
+      "short": 0,
+      "long": 28,
+      "lateral": 51,
+      "speedFix": 33,
+      "headingFix": 10,
+      "speedSum": 975.3987557277126,
+      "headingErrorSum": 510.13066467640425,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 10,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 89,
+          "pickups": 89
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 10,
+          "releases": 1,
+          "pickups": 1
+        },
+        "timing": {
+          "makes": 37,
+          "rescued": 27,
+          "lost": 0,
+          "releases": 37,
+          "pickups": 89
+        },
+        "push": {
+          "makes": 24,
+          "rescued": 14,
+          "lost": 0,
+          "releases": 89,
+          "pickups": 89
+        },
+        "timingPush": {
+          "makes": 48,
+          "rescued": 38,
+          "lost": 0,
+          "releases": 48,
+          "pickups": 89
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 10,
+          "releases": 1,
+          "pickups": 1
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 90,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "cns-shuffled",
+      "seed": 2,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "saturation": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actions": 5962,
+      "first": 98,
+      "firstMade": 0,
+      "below": 98,
+      "short": 0,
+      "long": 0,
+      "lateral": 0,
+      "speedFix": 0,
+      "headingFix": 0,
+      "speedSum": 977.9605515106374,
+      "headingErrorSum": 1922.641773836713,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 98,
+          "pickups": 98
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 0
+        },
+        "timing": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 98
+        },
+        "push": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 98,
+          "pickups": 98
+        },
+        "timingPush": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 98
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 0
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 100,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "cns-shuffled",
+      "seed": 3,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "saturation": [
+        8,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actions": 6042,
+      "first": 99,
+      "firstMade": 0,
+      "below": 99,
+      "short": 0,
+      "long": 0,
+      "lateral": 0,
+      "speedFix": 0,
+      "headingFix": 0,
+      "speedSum": 809.5150822937618,
+      "headingErrorSum": 1460.6683398282826,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 99,
+          "pickups": 99
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 38,
+          "pickups": 38
+        },
+        "timing": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 99
+        },
+        "push": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 99,
+          "pickups": 99
+        },
+        "timingPush": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 99
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 38,
+          "pickups": 38
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 100,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "cns-shuffled",
+      "seed": 4,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "saturation": [
+        0,
+        0,
+        46,
+        0,
+        0
+      ],
+      "actions": 7254,
+      "first": 94,
+      "firstMade": 0,
+      "below": 94,
+      "short": 0,
+      "long": 0,
+      "lateral": 0,
+      "speedFix": 0,
+      "headingFix": 0,
+      "speedSum": 439.8646254951715,
+      "headingErrorSum": 12190.081215762826,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 94,
+          "pickups": 95
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 95
+        },
+        "push": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 94,
+          "pickups": 95
+        },
+        "timingPush": {
+          "makes": 42,
+          "rescued": 42,
+          "lost": 0,
+          "releases": 42,
+          "pickups": 95
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 100,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "mlp-matched",
+      "seed": 2,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        26,
+        4,
+        18,
+        2,
+        3,
+        26,
+        16
+      ],
+      "saturation": [
+        0,
+        0,
+        64,
+        237,
+        211
+      ],
+      "actions": 5209,
+      "first": 96,
+      "firstMade": 26,
+      "below": 3,
+      "short": 2,
+      "long": 17,
+      "lateral": 48,
+      "speedFix": 21,
+      "headingFix": 33,
+      "speedSum": 1093.9226216735217,
+      "headingErrorSum": 520.5159242450553,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 26,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 96,
+          "pickups": 96
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 26,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 46,
+          "rescued": 20,
+          "lost": 0,
+          "releases": 46,
+          "pickups": 96
+        },
+        "push": {
+          "makes": 50,
+          "rescued": 24,
+          "lost": 0,
+          "releases": 96,
+          "pickups": 96
+        },
+        "timingPush": {
+          "makes": 86,
+          "rescued": 60,
+          "lost": 0,
+          "releases": 86,
+          "pickups": 96
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 26,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 74,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "mlp-matched",
+      "seed": 3,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        10,
+        6,
+        11,
+        21,
+        3,
+        13,
+        45,
+        32
+      ],
+      "saturation": [
+        0,
+        288,
+        605,
+        302,
+        0
+      ],
+      "actions": 4605,
+      "first": 98,
+      "firstMade": 45,
+      "below": 0,
+      "short": 13,
+      "long": 40,
+      "lateral": 0,
+      "speedFix": 51,
+      "headingFix": 7,
+      "speedSum": 929.4217767937014,
+      "headingErrorSum": 148.51108884142675,
+      "minPush": 98,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 45,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 98,
+          "pickups": 98
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 45,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 91,
+          "rescued": 46,
+          "lost": 0,
+          "releases": 91,
+          "pickups": 98
+        },
+        "push": {
+          "makes": 54,
+          "rescued": 9,
+          "lost": 0,
+          "releases": 98,
+          "pickups": 98
+        },
+        "timingPush": {
+          "makes": 93,
+          "rescued": 48,
+          "lost": 0,
+          "releases": 93,
+          "pickups": 98
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 45,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 55,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "A0",
+      "kind": "mlp-matched",
+      "seed": 4,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "saturation": [
+        0,
+        0,
+        59,
+        1020,
+        0
+      ],
+      "actions": 5517,
+      "first": 100,
+      "firstMade": 0,
+      "below": 100,
+      "short": 0,
+      "long": 0,
+      "lateral": 0,
+      "speedFix": 0,
+      "headingFix": 0,
+      "speedSum": 400.91987989585476,
+      "headingErrorSum": 998.4593678577137,
+      "minPush": 100,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "flight": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 100
+        },
+        "push": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timingPush": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 0,
+          "pickups": 100
+        },
+        "flightTiming": {
+          "makes": 0,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 100,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "cns",
+      "seed": 2,
+      "curve": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1
+      ],
+      "saturation": [
+        24,
+        0,
+        0,
+        8352,
+        0
+      ],
+      "actions": 8691,
+      "first": 57,
+      "firstMade": 2,
+      "below": 25,
+      "short": 2,
+      "long": 3,
+      "lateral": 25,
+      "speedFix": 9,
+      "headingFix": 11,
+      "speedSum": 661.5187792538113,
+      "headingErrorSum": 434.0643094811162,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 2,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 57,
+          "pickups": 93
+        },
+        "flight": {
+          "makes": 24,
+          "rescued": 23,
+          "lost": 1,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 24,
+          "rescued": 22,
+          "lost": 0,
+          "releases": 24,
+          "pickups": 93
+        },
+        "push": {
+          "makes": 10,
+          "rescued": 8,
+          "lost": 0,
+          "releases": 57,
+          "pickups": 93
+        },
+        "timingPush": {
+          "makes": 45,
+          "rescued": 43,
+          "lost": 0,
+          "releases": 45,
+          "pickups": 93
+        },
+        "flightTiming": {
+          "makes": 77,
+          "rescued": 76,
+          "lost": 1,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 98,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "cns",
+      "seed": 3,
+      "curve": [
+        0,
+        1,
+        0,
+        0,
+        6,
+        6,
+        0,
+        31,
+        0,
+        5,
+        23,
+        7
+      ],
+      "saturation": [
+        5,
+        0,
+        0,
+        5936,
+        356
+      ],
+      "actions": 6471,
+      "first": 95,
+      "firstMade": 31,
+      "below": 6,
+      "short": 25,
+      "long": 1,
+      "lateral": 32,
+      "speedFix": 28,
+      "headingFix": 30,
+      "speedSum": 1082.925137729777,
+      "headingErrorSum": 505.1868568284875,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 31,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 95,
+          "pickups": 96
+        },
+        "flight": {
+          "makes": 36,
+          "rescued": 29,
+          "lost": 24,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 67,
+          "rescued": 36,
+          "lost": 0,
+          "releases": 67,
+          "pickups": 96
+        },
+        "push": {
+          "makes": 59,
+          "rescued": 28,
+          "lost": 0,
+          "releases": 95,
+          "pickups": 96
+        },
+        "timingPush": {
+          "makes": 69,
+          "rescued": 38,
+          "lost": 0,
+          "releases": 69,
+          "pickups": 96
+        },
+        "flightTiming": {
+          "makes": 80,
+          "rescued": 57,
+          "lost": 8,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 69,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "cns",
+      "seed": 4,
+      "curve": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        8,
+        1,
+        0
+      ],
+      "saturation": [
+        80,
+        0,
+        0,
+        5707,
+        0
+      ],
+      "actions": 6152,
+      "first": 84,
+      "firstMade": 8,
+      "below": 0,
+      "short": 0,
+      "long": 59,
+      "lateral": 17,
+      "speedFix": 65,
+      "headingFix": 3,
+      "speedSum": 898.5865511936405,
+      "headingErrorSum": 315.05432070800055,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 8,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 84,
+          "pickups": 84
+        },
+        "flight": {
+          "makes": 31,
+          "rescued": 27,
+          "lost": 4,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 75,
+          "rescued": 67,
+          "lost": 0,
+          "releases": 75,
+          "pickups": 84
+        },
+        "push": {
+          "makes": 73,
+          "rescued": 65,
+          "lost": 0,
+          "releases": 84,
+          "pickups": 84
+        },
+        "timingPush": {
+          "makes": 78,
+          "rescued": 70,
+          "lost": 0,
+          "releases": 78,
+          "pickups": 84
+        },
+        "flightTiming": {
+          "makes": 82,
+          "rescued": 75,
+          "lost": 1,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 92,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "cns-shuffled",
+      "seed": 2,
+      "curve": [
+        0,
+        3,
+        7,
+        2,
+        1,
+        0,
+        0,
+        4,
+        2,
+        5,
+        7,
+        2
+      ],
+      "saturation": [
+        152,
+        0,
+        0,
+        5622,
+        0
+      ],
+      "actions": 6077,
+      "first": 89,
+      "firstMade": 7,
+      "below": 38,
+      "short": 1,
+      "long": 14,
+      "lateral": 29,
+      "speedFix": 12,
+      "headingFix": 8,
+      "speedSum": 981.3639331829318,
+      "headingErrorSum": 512.1599235942864,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 7,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 89,
+          "pickups": 89
+        },
+        "flight": {
+          "makes": 23,
+          "rescued": 18,
+          "lost": 2,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 30,
+          "rescued": 23,
+          "lost": 0,
+          "releases": 30,
+          "pickups": 89
+        },
+        "push": {
+          "makes": 15,
+          "rescued": 8,
+          "lost": 0,
+          "releases": 89,
+          "pickups": 89
+        },
+        "timingPush": {
+          "makes": 57,
+          "rescued": 50,
+          "lost": 0,
+          "releases": 57,
+          "pickups": 89
+        },
+        "flightTiming": {
+          "makes": 77,
+          "rescued": 70,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 93,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "cns-shuffled",
+      "seed": 3,
+      "curve": [
+        0,
+        0,
+        2,
+        1,
+        0,
+        1,
+        2,
+        4,
+        4,
+        1,
+        1,
+        3
+      ],
+      "saturation": [
+        97,
+        0,
+        0,
+        6073,
+        0
+      ],
+      "actions": 6771,
+      "first": 88,
+      "firstMade": 4,
+      "below": 34,
+      "short": 2,
+      "long": 20,
+      "lateral": 28,
+      "speedFix": 34,
+      "headingFix": 0,
+      "speedSum": 907.7261995132587,
+      "headingErrorSum": 1045.7421333223322,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 4,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 88,
+          "pickups": 93
+        },
+        "flight": {
+          "makes": 40,
+          "rescued": 39,
+          "lost": 3,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 51,
+          "rescued": 47,
+          "lost": 0,
+          "releases": 51,
+          "pickups": 93
+        },
+        "push": {
+          "makes": 36,
+          "rescued": 32,
+          "lost": 0,
+          "releases": 88,
+          "pickups": 93
+        },
+        "timingPush": {
+          "makes": 76,
+          "rescued": 72,
+          "lost": 0,
+          "releases": 76,
+          "pickups": 93
+        },
+        "flightTiming": {
+          "makes": 84,
+          "rescued": 81,
+          "lost": 1,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 96,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "cns-shuffled",
+      "seed": 4,
+      "curve": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        1,
+        2,
+        3,
+        6,
+        4,
+        9
+      ],
+      "saturation": [
+        107,
+        0,
+        0,
+        5743,
+        1201
+      ],
+      "actions": 6256,
+      "first": 96,
+      "firstMade": 9,
+      "below": 43,
+      "short": 1,
+      "long": 19,
+      "lateral": 24,
+      "speedFix": 33,
+      "headingFix": 0,
+      "speedSum": 1143.600678161148,
+      "headingErrorSum": 459.321398453238,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 9,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 96,
+          "pickups": 97
+        },
+        "flight": {
+          "makes": 24,
+          "rescued": 22,
+          "lost": 7,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 66,
+          "rescued": 57,
+          "lost": 0,
+          "releases": 66,
+          "pickups": 97
+        },
+        "push": {
+          "makes": 37,
+          "rescued": 28,
+          "lost": 0,
+          "releases": 96,
+          "pickups": 97
+        },
+        "timingPush": {
+          "makes": 86,
+          "rescued": 77,
+          "lost": 0,
+          "releases": 86,
+          "pickups": 97
+        },
+        "flightTiming": {
+          "makes": 74,
+          "rescued": 67,
+          "lost": 2,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 91,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "mlp-matched",
+      "seed": 2,
+      "curve": [
+        0,
+        0,
+        0,
+        8,
+        0,
+        10,
+        8,
+        18,
+        11,
+        26,
+        34,
+        19
+      ],
+      "saturation": [
+        222,
+        0,
+        0,
+        5485,
+        2836
+      ],
+      "actions": 6106,
+      "first": 87,
+      "firstMade": 34,
+      "below": 21,
+      "short": 4,
+      "long": 13,
+      "lateral": 15,
+      "speedFix": 35,
+      "headingFix": 6,
+      "speedSum": 949.7362558646089,
+      "headingErrorSum": 281.4881007829135,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 34,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 87,
+          "pickups": 87
+        },
+        "flight": {
+          "makes": 25,
+          "rescued": 14,
+          "lost": 23,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 71,
+          "rescued": 37,
+          "lost": 0,
+          "releases": 71,
+          "pickups": 87
+        },
+        "push": {
+          "makes": 66,
+          "rescued": 32,
+          "lost": 0,
+          "releases": 87,
+          "pickups": 87
+        },
+        "timingPush": {
+          "makes": 83,
+          "rescued": 49,
+          "lost": 0,
+          "releases": 83,
+          "pickups": 87
+        },
+        "flightTiming": {
+          "makes": 65,
+          "rescued": 45,
+          "lost": 14,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 66,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "mlp-matched",
+      "seed": 3,
+      "curve": [
+        0,
+        8,
+        27,
+        0,
+        9,
+        4,
+        3,
+        4,
+        7,
+        5,
+        10,
+        9
+      ],
+      "saturation": [
+        0,
+        0,
+        0,
+        5718,
+        0
+      ],
+      "actions": 6246,
+      "first": 91,
+      "firstMade": 27,
+      "below": 19,
+      "short": 9,
+      "long": 9,
+      "lateral": 27,
+      "speedFix": 24,
+      "headingFix": 20,
+      "speedSum": 975.7925395590297,
+      "headingErrorSum": 570.1896732199864,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 27,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 91,
+          "pickups": 91
+        },
+        "flight": {
+          "makes": 35,
+          "rescued": 22,
+          "lost": 14,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 54,
+          "rescued": 27,
+          "lost": 0,
+          "releases": 54,
+          "pickups": 91
+        },
+        "push": {
+          "makes": 51,
+          "rescued": 24,
+          "lost": 0,
+          "releases": 91,
+          "pickups": 91
+        },
+        "timingPush": {
+          "makes": 86,
+          "rescued": 59,
+          "lost": 0,
+          "releases": 86,
+          "pickups": 91
+        },
+        "flightTiming": {
+          "makes": 72,
+          "rescued": 52,
+          "lost": 7,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 73,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    },
+    {
+      "setting": "aggregate",
+      "kind": "mlp-matched",
+      "seed": 4,
+      "curve": [
+        0,
+        2,
+        33,
+        6,
+        22,
+        0,
+        18,
+        19,
+        13,
+        2,
+        20,
+        14
+      ],
+      "saturation": [
+        0,
+        0,
+        0,
+        5747,
+        0
+      ],
+      "actions": 6462,
+      "first": 98,
+      "firstMade": 33,
+      "below": 21,
+      "short": 9,
+      "long": 15,
+      "lateral": 20,
+      "speedFix": 40,
+      "headingFix": 18,
+      "speedSum": 1035.549006628582,
+      "headingErrorSum": 490.4146162980807,
+      "minPush": 0,
+      "maxPush": 0,
+      "tests": {
+        "base": {
+          "makes": 33,
+          "rescued": 0,
+          "lost": 0,
+          "releases": 98,
+          "pickups": 98
+        },
+        "flight": {
+          "makes": 44,
+          "rescued": 29,
+          "lost": 18,
+          "releases": 100,
+          "pickups": 100
+        },
+        "timing": {
+          "makes": 77,
+          "rescued": 44,
+          "lost": 0,
+          "releases": 77,
+          "pickups": 98
+        },
+        "push": {
+          "makes": 71,
+          "rescued": 38,
+          "lost": 0,
+          "releases": 98,
+          "pickups": 98
+        },
+        "timingPush": {
+          "makes": 87,
+          "rescued": 54,
+          "lost": 0,
+          "releases": 87,
+          "pickups": 98
+        },
+        "flightTiming": {
+          "makes": 82,
+          "rescued": 53,
+          "lost": 4,
+          "releases": 100,
+          "pickups": 100
+        },
+        "teacher": {
+          "makes": 100,
+          "rescued": 67,
+          "lost": 0,
+          "releases": 100,
+          "pickups": 100
+        }
+      }
+    }
+  ]
+}

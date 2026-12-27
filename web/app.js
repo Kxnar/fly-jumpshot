@@ -23,8 +23,9 @@ const SCORE_HOLD_STEPS = 15;  // 0.75 s at 20 Hz so a swish is clearly visible
 const qs = new URLSearchParams(location.search);
 const QS_MANUAL = qs.get('manual') === '1' || qs.get('manual') === 'true';
 const QS_CONTROLLER = qs.get('controller');
-const QS_CAM = qs.get('cam');
-const QS_SEED = qs.has('seed') && Number.isFinite(Number(qs.get('seed'))) ? Number(qs.get('seed')) : 20260904;
+const defaultDemo = !QS_CONTROLLER && !qs.has('weights') && (!qs.has('rule') || qs.get('rule') === 'hoop-v2');
+const QS_CAM = qs.get('cam') ?? (defaultDemo ? 'broadcast' : null);
+const QS_SEED = qs.has('seed') && Number.isFinite(Number(qs.get('seed'))) ? Number(qs.get('seed')) : (defaultDemo ? 4343 : 20260904);
 const QS_RULE = qs.get('rule') ?? undefined;
 const QS_WEIGHTS = qs.get('weights');
 
@@ -79,9 +80,9 @@ const CONTROLLERS = {
   },
   'mlp-matched': {
     kind: 'mlp-matched', btn: 'cMlpMatched', file: './weights-mlp-matched-lr001.json', needsBrain: true, isConnectome: false,
-    title: 'parameter-matched MLP control (NOT the connectome)',
+    title: 'Parameter-matched MLP',
     tag: 'matched MLP control',
-    tail: 'parameter-matched MLP control, NOT a connectome.',
+    tail: 'a dense network with 2,245 trainable parameters.',
   },
 };
 
@@ -96,7 +97,12 @@ async function fetchJSON(path) {
   try {
     const r = await fetch(path);
     if (!r.ok) return null;
-    return await r.json();
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return await new Response(stream).json();
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return null;
   }
@@ -148,7 +154,12 @@ async function boot() {
   // brain.json is what the connectome arm needs; without it that arm is
   // disabled rather than the page dying. Weights files are optional and
   // degrade into a HUD message.
-  const defaultRule = QS_RULE ?? (!QS_CONTROLLER || QS_CONTROLLER === 'cns' ? 'hoop' : 'legacy');
+  const defaultRule = QS_RULE ?? (defaultDemo ? 'hoop-v2' : !QS_CONTROLLER || QS_CONTROLLER === 'cns' ? 'hoop' : 'legacy');
+  if (defaultRule === 'hoop-v2') {
+    for (const kind of ['mlp-matched', 'cns', 'cns-shuffled']) {
+      CONTROLLERS[kind].file = `./results/confirmation/C-41-${kind}.json.gz`;
+    }
+  }
   if (defaultRule === 'hoop') CONTROLLERS.cns.file = './weights-hoop-pilot.json';
   const [raw, cnsW, mlpW] = await Promise.all([
     fetch('./brain.json')
@@ -174,7 +185,7 @@ async function boot() {
     for (let i = 0; i < optKinds.length; i++) S.weights[optKinds[i]] = optWeights[i];
   }
 
-  let initialKind = S.raw ? 'cns' : 'mlp';
+  let initialKind = S.raw ? (defaultDemo ? 'mlp-matched' : 'cns') : 'mlp';
   if (QS_CONTROLLER && S.supportedKinds.has(QS_CONTROLLER)) {
     if (!CONTROLLERS[QS_CONTROLLER].needsBrain || S.raw) initialKind = QS_CONTROLLER;
   }
@@ -194,7 +205,8 @@ async function boot() {
     btn.onclick = () => {
       const url = new URL(location.href);
       url.searchParams.set('rule', key);
-      url.searchParams.set('controller', S.kind);
+      const kind = key === rule ? S.kind : key === 'hoop-v2' ? 'mlp-matched' : 'cns';
+      url.searchParams.set('controller', kind);
       if (key !== rule) url.searchParams.delete('weights');
       location.href = url.href;
     };
@@ -275,6 +287,12 @@ function selectController(kind) {
 }
 
 function weightSummary(w) {
+  if (w.rule === 'hoop-v2' && w.opt === 'ppo') {
+    return `${w.solverStart ? 'Solver-supervised start + PPO' : 'PPO'} · training seed ${w.seed}`;
+  }
+  if (w.rule === 'hoop' && w.kind === 'cns' && w.seed === 1 && w.validation) {
+    return `Validation pilot · ${w.validation.makes}/${w.validation.episodes} makes`;
+  }
   if (w.heldOut || w.successRate != null) return `${(100 * (w.heldOut?.scored ?? w.successRate)).toFixed(1)}% on evaluation starts`;
   if (w.validation) {
     const v = w.validation;

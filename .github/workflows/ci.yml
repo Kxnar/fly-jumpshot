@@ -33,7 +33,9 @@ jobs:
         run: python3 -m unittest discover -s test -p "test_*.py" -v
 
       - name: Check archived hoop results
-        run: node tools/check_hoop_results.mjs
+        run: |
+          node tools/check_hoop_results.mjs
+          node tools/confirmation.mjs
 
       - name: Run test suite
         run: npm test
