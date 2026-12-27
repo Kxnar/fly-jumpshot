@@ -59,7 +59,7 @@ const MIME_TYPES = {
 
 export function getCacheRoot() {
   const base = process.env.XDG_CACHE_HOME || join(homedir(), '.cache');
-  return join(base, 'cv-push', 'fly-jumpshot');
+  return join(base, 'fly-jumpshot');
 }
 
 function isExecutable(p) {
@@ -263,7 +263,7 @@ async function openWebSocket(url, timeoutMs = 10000) {
 }
 
 // Launch strictly headless, isolated Chromium with a disposable profile under
-// ~/.cache/cv-push/fly-jumpshot/ and return a connected CDP page session + cleanup().
+// ~/.cache/fly-jumpshot/ and return a connected CDP page session + cleanup().
 export async function launchHeadlessChrome({ width = 960, height = 540, cacheRoot = getCacheRoot() } = {}) {
   const found = findChromium();
   if (!found) {

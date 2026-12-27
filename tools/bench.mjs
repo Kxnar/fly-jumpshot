@@ -2,7 +2,7 @@
 //
 // Usage:
 //   node tools/bench.mjs [--json] [--trials 3] [--episodes 500] [--pop 48] [--iters 20]
-//   flock /home/kenar/.cache/cv-push/bench.lock node tools/bench.mjs --json
+//   flock "$HOME/.cache/fly-jumpshot-bench.lock" node tools/bench.mjs --json
 
 import os from 'node:os';
 import { performance } from 'node:perf_hooks';
