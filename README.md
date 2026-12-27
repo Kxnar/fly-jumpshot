@@ -1,10 +1,12 @@
 # On the Acquisition of a Jump Shot by a Simulated Fruit Fly
 
-**Abstract.** We trained a simulated fruit fly to pick up a basketball and release it towards a horizontal hoop. The selected fly scored on [456 of 500 previously unseen starts (91.2%)](results/fly/).
+[Read the interactive paper](https://kxnar.github.io/fly-jumpshot/)
 
 ![Lateral projection of a simulated fruit fly acquiring, transporting and releasing a basketball](docs/fly-jumpshot.webp)
 
 *Figure 1. The fly releases the ball. The ball enters the basket.*
+
+**Abstract.** We trained a simulated fruit fly to pick up a basketball and release it towards a horizontal hoop. The selected fly scored on [456 of 500 previously unseen starts (91.2%)](results/fly/).
 
 ## Reproduction
 
