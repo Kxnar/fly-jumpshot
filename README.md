@@ -16,7 +16,7 @@ Each seed column counts baskets on the same 500 held-out starts, including faile
 | Shuffled wiring | 425 | 73 | 0 | 392 | 497 | **55.5%** | 44.9 pp |
 | Matched MLP | 0 | 0 | 0 | 0 | 467 | **18.7%** | 41.8 pp |
 
-**Simulator limitation.** The grip can put the ball below the floor. On 100 development starts from seed 4343, every first release by the seed 24 MaleCNS policy began with the ball centre below ground. The first free step lifts the centre to at least the ball radius.
+**Simulator limitation.** The grip can put the ball below the floor. On 100 development starts from seed 4343, every first release by the seed 24 MaleCNS policy began with the ball centre below ground. The first free step lifts the centre to at least the ball radius. The [physics audit](docs/GROUNDED.md) also found pickup jumps of up to 0.92 m. These results use the original `hoop` rule. Select **hoop v2** for corrected carry physics.
 
 The analytic controller made **500/500** in one evaluation. [Protocol](docs/HOOP_PROTOCOL.md) · [Checkpoints and evidence](results/hoop/)
 
