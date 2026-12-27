@@ -27,3 +27,10 @@ test('curriculum leaves the ball and full-distribution resets unchanged', () => 
   reset(env,makeRng(1));
   assert.equal(JSON.stringify(env), before);
 });
+
+test('the proposed bank is protected without generating any episodes', async () => {
+  const { assertUnlockedSeed } = await import('../tools/evalkit.mjs');
+  const { LOCKED_SEEDS } = await import('../tools/analytic_baseline.mjs');
+  assert.ok(LOCKED_SEEDS.includes(1847362051));
+  assert.throws(() => assertUnlockedSeed(1847362051), /locked/);
+});

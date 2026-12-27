@@ -25,14 +25,14 @@ import { pathToFileURL } from 'node:url';
 
 import * as C from '../src/config.js';
 import { checkRule } from '../src/rule.js';
-import { checkBanks } from './evalkit.mjs';
+import { checkBanks, LOCKED_EVAL_SEEDS } from './evalkit.mjs';
 import { upThroughHoop, downwardCrossing, makeEnv, makeRng, reset, observe, step } from '../src/sim.js';
 
 export const BALL_DT = C.DT * C.SUBSTEPS;            // the ball integrates once per control step
 export const HOOP_P = Object.freeze([C.HOOP.x, C.HOOP.y, C.HOOP.z]);
 export const SCORE_R = C.HOOP.r + C.BALL_R * 0.3;      // the sim's swish radius in the rim plane
 export const LOCKED_SEED = 900001;
-export const LOCKED_SEEDS = Object.freeze([900001, 731946217]);
+export const LOCKED_SEEDS = LOCKED_EVAL_SEEDS;
 const scoreRadius = rule => rule !== 'legacy' ? C.HOOP.r - C.BALL_R : SCORE_R;
 const LIFT = 0.12;                                     // release lift fraction along the body up axis (sim.js)
 
