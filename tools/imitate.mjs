@@ -13,8 +13,8 @@ const [kind, seedArg, out, mode = 'clone', offsetArg = '0'] = process.argv.slice
 const offset = Number(offsetArg);
 if (![0,51200].includes(offset)) throw Error("Invalid demonstration offset");
 const seed = Number(seedArg), rule = 'hoop-v2';
-if (!KINDS.includes(kind) || ![2,3,4,5,6,7].includes(seed) || !out || !['clone','aggregate'].includes(mode)) {
-  throw Error('usage: node tools/imitate.mjs KIND DEV_SEED OUTPUT [clone|aggregate]');
+if (!KINDS.includes(kind) || ![2,3,4,5,6,7].includes(seed) && !(Number.isInteger(seed) && seed >= 41 && seed <= 50) || !out || !['clone','aggregate'].includes(mode)) {
+  throw Error('usage: node tools/imitate.mjs KIND SEED OUTPUT [clone|aggregate]');
 }
 const graph = loadBrainJSON(), brain = makeBrain(kind, graph, {shuffleSeed: seed});
 const teacher = makeAnalyticPolicy({rule}), rng = makeRng(seed);
