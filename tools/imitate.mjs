@@ -9,9 +9,11 @@ import { loadBrainJSON, brainSha256 } from './brainfile.mjs';
 import { checkBanks, startSeed } from './evalkit.mjs';
 import { makeAnalyticPolicy } from './analytic_baseline.mjs';
 
-const [kind, seedArg, out, mode = 'clone'] = process.argv.slice(2);
+const [kind, seedArg, out, mode = 'clone', offsetArg = '0'] = process.argv.slice(2);
+const offset = Number(offsetArg);
+if (![0,51200].includes(offset)) throw Error("Invalid demonstration offset");
 const seed = Number(seedArg), rule = 'hoop-v2';
-if (!KINDS.includes(kind) || ![2,3,4,5,6].includes(seed) || !out || !['clone','aggregate'].includes(mode)) {
+if (!KINDS.includes(kind) || ![2,3,4,5,6,7].includes(seed) || !out || !['clone','aggregate'].includes(mode)) {
   throw Error('usage: node tools/imitate.mjs KIND DEV_SEED OUTPUT [clone|aggregate]');
 }
 const graph = loadBrainJSON(), brain = makeBrain(kind, graph, {shuffleSeed: seed});
@@ -19,7 +21,7 @@ const teacher = makeAnalyticPolicy({rule}), rng = makeRng(seed);
 const params = brain.initParams(rng), learner = brain.learner(), adam = makeAdam(params.length);
 const env = makeEnv(makeRng(0),rule), act = new Float64Array(ACT), expert = new Float64Array(ACT);
 const examples = [], shots = [];
-const base = (Math.imul(seed, 0x9e3779b1) ^ 0x5bd1e995) >>> 0;
+const base = startSeed((Math.imul(seed, 0x9e3779b1) ^ 0x5bd1e995) >>> 0, offset);
 const validation = 4242, episodes = 100, batch = 64, rounds = 12, updates = 250;
 checkBanks([[base, 512], [validation, episodes], [4343,500]]);
 let starts = 0;

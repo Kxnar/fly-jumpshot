@@ -34,3 +34,16 @@ test('the proposed bank is protected without generating any episodes', async () 
   assert.ok(LOCKED_SEEDS.includes(1847362051));
   assert.throws(() => assertUnlockedSeed(1847362051), /locked/);
 });
+
+test('PPO initialization verifies the solver checkpoint and exact wiring', async () => {
+  const {loadSolverStart} = await import('../tools/solver_start.mjs');
+  const brain = {kind:'cns-shuffled',brain:{shuffle:{seed:5}},nParams:1};
+  const w = {kind:brain.kind, rule:'hoop-v2', seed:5, shuffle:{seed:5}, teacher:'analytic',
+    opt:'aggregate', brainSha256:'abc', params:[1],validation:{seed:4242,episodes:100}};
+  const load = overrides => loadSolverStart({...w,...overrides},brain,'abc',5,4242,100);
+  assert.deepEqual(load({}), w);
+  for (const change of [{kind:'cns'}, {seed:6}, {shuffle:{seed:6}}, {params:[NaN]},
+    {rule:'hoop'}, {brainSha256:'wrong'}, {heldOut:{}}, {teacher:null}]) {
+    assert.throws(() => load(change));
+  }
+});
