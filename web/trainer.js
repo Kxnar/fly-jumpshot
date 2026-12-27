@@ -10,7 +10,6 @@
 // (256 x 512 sparse) is the bulk of the FLOPs and is the same in every
 // candidate.
 
-import * as C from '../src/config.js';
 import { makeEnv, makeRng, runEpisode } from '../src/sim.js';
 import { makeCEM, trainIteration, bestParams } from '../src/cem.js';
 import { makeBrain } from '../src/factory.js';
@@ -33,51 +32,55 @@ function evaluate(params, n = 1) {
 }
 
 self.onmessage = async (ev) => {
-  const msg = ev.data;
+  try {
+    const msg = ev.data;
 
-  if (msg.type === 'init') {
-    brain = makeBrain(msg.kind ?? 'cns', msg.json ?? null);
-    const rng = makeRng(msg.seed ?? 1);
-    const pop = msg.pop ?? 32;
-    envs = Array.from({ length: pop }, () => makeEnv(makeRng(0)));
-    epRngs = envs.map(() => makeRng(0));
-    cem = makeCEM(rng, brain, { pop });
-    self.postMessage({ type: 'ready', nParams: brain.nParams, pop, summary: brain.summary() });
-    return;
-  }
-
-  if (msg.type === 'train') {
-    if (!cem) { self.postMessage({ type: 'error', message: 'train before init' }); return; }
-    const target = msg.iters;
-    const chunk = msg.chunk ?? 10;
-    stopping = false;
-    const runStart = cem.iter;
-    for (let done = 0; done < target && !stopping; done += chunk) {
-      const n = Math.min(chunk, target - done);
-      for (let i = 0; i < n; i++) trainIteration(cem, evaluate);
-      self.postMessage({
-        type: 'progress',
-        runIter: done + n,          // progress through THIS run
-        iter: cem.iter,             // cumulative across runs
-        max: target,
-        mean: cem.lastMeanReward,
-        best: cem.lastBestReward,
-        sigma: cem.sigma,
-        eliteSucc: cem.lastSuccess,
-        params: Array.from(bestParams(cem)),
-      });
-      // Yield so queued messages (notably 'stop') are actually delivered: the
-      // training loop below is a tight synchronous block otherwise.
-      await new Promise((r) => setTimeout(r, 0));
+    if (msg.type === 'init') {
+      brain = makeBrain(msg.kind ?? 'cns', msg.json ?? null, msg.options ?? {});
+      const rng = makeRng(msg.seed ?? 1);
+      const pop = msg.pop ?? 32;
+      envs = Array.from({ length: pop }, () => makeEnv(makeRng(0), msg.rule));
+      epRngs = envs.map(() => makeRng(0));
+      cem = makeCEM(rng, brain, { pop });
+      self.postMessage({ type: 'ready', nParams: brain.nParams, pop, summary: brain.summary() });
+      return;
     }
-    self.postMessage({
-      type: 'done', stopped: stopping, iters: cem.iter - runStart,
-      total: cem.iter, params: Array.from(bestParams(cem)),
-    });
-    return;
-  }
 
-  if (msg.type === 'stop') { stopping = true; return; }
+    if (msg.type === 'train') {
+      if (!cem) { self.postMessage({ type: 'error', message: 'train before init' }); return; }
+      const target = msg.iters;
+      const chunk = msg.chunk ?? 10;
+      stopping = false;
+      const runStart = cem.iter;
+      for (let done = 0; done < target && !stopping; done += chunk) {
+        const n = Math.min(chunk, target - done);
+        for (let i = 0; i < n; i++) trainIteration(cem, evaluate);
+        self.postMessage({
+          type: 'progress',
+          runIter: done + n,          // progress through THIS run
+          iter: cem.iter,             // cumulative across runs
+          max: target,
+          mean: cem.lastMeanReward,
+          best: cem.lastBestReward,
+          sigma: cem.sigma,
+          eliteSucc: cem.lastSuccess,
+          params: Array.from(bestParams(cem)),
+        });
+        // Yield so queued messages (notably 'stop') are actually delivered: the
+        // training loop below is a tight synchronous block otherwise.
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      self.postMessage({
+        type: 'done', stopped: stopping, iters: cem.iter - runStart,
+        total: cem.iter, params: Array.from(bestParams(cem)),
+      });
+      return;
+    }
+
+    if (msg.type === 'stop') { stopping = true; return; }
+  } catch (err) {
+    self.postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
+  }
 };
 
 self.onerror = (e) => {

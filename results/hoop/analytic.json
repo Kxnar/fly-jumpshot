@@ -1,0 +1,3555 @@
+{
+  "tool": "analytic_baseline",
+  "gains": {
+    "approachVel": 3.2,
+    "approachVmax": 9,
+    "approachBrake": 14,
+    "gripClear": 0.12,
+    "stationDist": 5.4,
+    "shotAlt": 3.75,
+    "carryVel": 2,
+    "carryVmax": 8,
+    "carryBrake": 9,
+    "velGain": 5,
+    "amax": 22,
+    "aimPitch": 0.62,
+    "aimWindow": 2.2,
+    "minShotDist": 4.35,
+    "releaseMargin": 0.45,
+    "attK": 9,
+    "attLag": 0.11,
+    "pitchMax": 1,
+    "rule": "hoop"
+  },
+  "rule": "hoop",
+  "seed": 731946217,
+  "episodes": 500,
+  "makes": 500,
+  "scoringRate": 1,
+  "ci95": [
+    0.9923753814690964,
+    0.9999999999999999
+  ],
+  "pickupRate": 1,
+  "shotsPerEpisode": 1,
+  "firstShotAccuracy": 1,
+  "meanReturn": 105.91092355933064,
+  "meanReleaseDist": 5.399168914455084,
+  "minReleaseDist": 4.985511223103139,
+  "meanReleaseSpeed": 10.011266282426625,
+  "meanRimMiss": 0.04789963906965041,
+  "nReleases": 500,
+  "bvpDemo": {
+    "v": [
+      7.205206828565e-16,
+      6.131567371847403,
+      -5.8834978653286365
+    ],
+    "speed": 8.49774473415331,
+    "elevation": 0.806041768875197,
+    "miss": 2.183604408413515e-10,
+    "iterations": 4
+  },
+  "perEpisode": [
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.69387454884395
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.25319864241459
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.55622890274972
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.14850898518836
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.80826873546587
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.91427078134794
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.11916734669299
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 107.07130870776656
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.6095508139936
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.84822058441648
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 62,
+      "reward": 105.57808055993755
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.71675595485411
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 67,
+      "reward": 106.19112312533261
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.2068949036249
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.94914608501696
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.53311593136434
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.82850434957138
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.68650819154749
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 59,
+      "reward": 105.77731596426203
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.47605977475271
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.48558755042296
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.84905078814612
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.81494726344783
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.13594136871254
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.60781423090046
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 62,
+      "reward": 105.90349457639425
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.08158119351485
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 67,
+      "reward": 105.1363191045076
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.22115155267622
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.34868887806545
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.39389513672671
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.26877604579846
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.06076994559766
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 104.92494318823385
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.91756883492653
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.0590356238319
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 104.59614321676716
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.4351256637529
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.72085714949664
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.14063542100627
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.32534215602614
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.4573467762379
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 63,
+      "reward": 104.81173129370788
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 63,
+      "reward": 105.41599798366627
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.0819484383137
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 66,
+      "reward": 106.3051565523649
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.49057787148129
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.01338442944498
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.19180861277495
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 66,
+      "reward": 105.78489034294363
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.66664561029727
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.97079164274166
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.72373281748489
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.69313723102302
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.3119073969916
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.60484586753023
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.96936148263501
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.90105996817115
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.98817949434397
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.90771692148556
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.28802995869296
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.92282534382159
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.85689788636977
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.58706308801533
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.45540350132904
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.6005383597873
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 83,
+      "reward": 106.99590048309423
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 107.2586267367106
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.80204419959222
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.81424665153457
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.10947104365871
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.96445616629086
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.05355305919029
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.6887845709438
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.80561350420486
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.05565401814744
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.13018784835961
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 107.12025855486056
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.87728779169495
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.85143442046216
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.46489386852284
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.3626276872597
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.72069824362822
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.6484674994376
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.75222133884961
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 105.33421005060023
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 67,
+      "reward": 104.64201844326604
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.43951641104007
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.57509578676728
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.67088554689548
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.40668840110166
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.70153961855368
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.4979246969146
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 104.7169676207395
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.89235359273916
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 105.8835110298088
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 63,
+      "reward": 105.55353445140406
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.85506319040601
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 104.61393642174252
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.00305442055128
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.61925022506321
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.4454859385864
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.53954115957197
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.584348731869
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.67172672722944
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 104.83539343824587
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.37975274863044
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.49009392387116
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.7452251211366
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.22290790739727
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.72706186567513
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.58920461048218
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.00805821794904
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.6361863122728
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.62704410638536
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.25192273207364
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.88699487109616
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.23261169200069
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.30666202855954
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.90355414171029
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.122671294146
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.51351358932254
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.40653564376052
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.07357770214279
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.25063672496083
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.86887842323176
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.38132235436002
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.18784048904068
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.65700550099211
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.21677354175014
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.73152733773372
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.63115082774148
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 67,
+      "reward": 105.1025341908113
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.57224811344611
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.1097355000666
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 104.92881063424574
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.65993696686115
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.53794184817446
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.25900523573259
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 85,
+      "reward": 107.39059469072166
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.65762442410235
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.50458587453691
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.67884272378436
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.554216265598
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.96727589285612
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.87136534532861
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 84,
+      "reward": 106.89170226097659
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.95223515388201
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 64,
+      "reward": 104.41436260243225
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.46437732389953
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.84911841911449
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.77814283337182
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.59574894322594
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.73395293927862
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 88,
+      "reward": 106.32738593823578
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.82731466599049
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.31530229650824
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.44270598172778
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.87248981850126
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.3567893073809
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 66,
+      "reward": 105.6649939999156
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.52415698215282
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.485625587573
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 84,
+      "reward": 106.11801555097493
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.86087006949481
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.15695310937546
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.86009384219652
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.97320661836179
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.665448677748
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 107.08541103151197
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.59003806889092
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.62376679691269
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.78807796795974
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.62309414878399
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.42381640338233
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 106.72664872848614
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.22710213803518
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.8976881593808
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.20927490796025
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.70915074224168
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 83,
+      "reward": 106.24381960038272
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.60277751606482
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.25998716257781
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.22251521111369
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.7597460752788
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.98862344054977
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.96149220682625
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.68351457668675
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.12149903228575
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.48015724053582
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 65,
+      "reward": 104.66664093610692
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 105.1126405080627
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 68,
+      "reward": 104.71154545246739
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.35695946034946
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.70896494444938
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.37841963125814
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.04302080982481
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.36350688864786
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 104.72070454306085
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.28884352443217
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.77797034008648
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.85971999803994
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 106.23794194072183
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.44074603644096
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.21741636965979
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.92277422733626
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.59232205210697
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.62204299196796
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.7554343489387
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.90858684135327
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 61,
+      "reward": 105.42825386853019
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.0326039149825
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.10824860195783
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.28987919176791
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.6513061021889
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 107.04706902336788
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 107.10860692374314
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.34072541324979
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.4646660763603
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 104.76376091467978
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.06856882456597
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.43206803464741
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.1626051178151
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.00221107703278
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.63138583211412
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.47567628164899
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.42029319753215
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.8598932823061
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.20046031533778
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.18674891735502
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 65,
+      "reward": 105.3206295378313
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.45805167893437
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 104.6839674676696
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.34465924863918
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.89571150993108
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 105.03231293017969
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 67,
+      "reward": 106.27727435318533
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 105.63822590373454
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.92225075902275
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.9056519110882
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 106.96758439566469
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.45467483249936
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 83,
+      "reward": 106.92798147515552
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 84,
+      "reward": 107.01081960507423
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.33630226882156
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.78559387846144
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.75175289565698
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.58382750916357
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 65,
+      "reward": 106.23745350517072
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 64,
+      "reward": 104.67722210395755
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.29260516142185
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.24426900214813
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.2729256425524
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.73848263396607
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.63001679625651
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 105.54102957782469
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 104.66913511960496
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 105.82453920058796
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.80278110551023
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 106.87178449869273
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 84,
+      "reward": 105.97365443869577
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.96452302598728
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 84,
+      "reward": 107.24625125150068
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.6885865962562
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.66504715203743
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 65,
+      "reward": 105.64851020668162
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.99528453030426
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.06499446160342
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 105.92994576092383
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 104.73818327916794
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.24519078647778
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.4980505335138
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 104.55316808679774
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.90067176428485
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 104.59370395235712
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.54850667741613
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.06164306874501
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.48116489748861
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.88507803772447
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 107.0442376418756
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.25673615549782
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.3935223554322
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.66883508023403
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.31098650747063
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.33664020292463
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.9656066783734
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.65314365302473
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.24736458253254
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.79108496409556
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.98255341472789
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.71816375144161
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 106.54464693807665
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.0222442522506
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.50863310754261
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.89851264638463
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.97162177254742
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.40426515041668
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.18795318616151
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.59618165009232
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.09377008865033
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.58445941034873
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.05848364420083
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 104.98755480268096
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.07815628542492
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.45482459593232
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 66,
+      "reward": 105.19523704020463
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.38516188974758
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 66,
+      "reward": 104.52243884441178
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.85178430714771
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 62,
+      "reward": 104.92723629320247
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 105.88808992765249
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 61,
+      "reward": 104.86864264569175
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.70766348439876
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 104.78907280772489
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 104.70698324640693
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.77564725791723
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.52849021940206
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 106.2277079071134
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.76319367145909
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.6480604472778
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 62,
+      "reward": 105.68661850463951
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.63632974983625
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 64,
+      "reward": 104.5911294271339
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.66972556011919
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 104.39211779519718
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.43044865685425
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.40169813749468
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.89979823893701
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.4736983342156
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.20216153835568
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.97270832268394
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.4599806184266
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.61165672441129
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.06557754604948
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.63393604370023
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 107.03054166667485
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.92558416059444
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 63,
+      "reward": 104.61663728637309
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 68,
+      "reward": 106.10687691932185
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 68,
+      "reward": 106.22309197958387
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.31741523275574
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.80360532238902
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.48503833193035
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 65,
+      "reward": 105.40663367979953
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.75402402198084
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.8450372980034
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.04882007017983
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.49506063163753
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.86232747866786
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.18127780869114
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 104.93075908769413
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.18397049255528
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.82224743648283
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.42473051760717
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.92860427874885
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 64,
+      "reward": 104.47014378556005
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.81036716508027
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 107.14808143033967
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.547339427684
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.5714362112108
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.97182461892896
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 105.05414883116379
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.43059736348272
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.0142228003894
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.37461638515731
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 105.90144400923074
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.61171424806328
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.44190416166666
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.99475788607168
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 106.74312785346241
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.76714125235637
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 105.16754332826014
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.15520696921325
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 105.5689310226354
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.76949639746312
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 105.94113402986619
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.31354199161784
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 66,
+      "reward": 104.72604514123185
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.10302341998164
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 68,
+      "reward": 104.54716919557782
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.60639812561371
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 66,
+      "reward": 104.82309690149805
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.20763308709134
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.06781531010111
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.44850528646458
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.45492194283763
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.5734760267011
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 106.47611486011778
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 106.34437833884368
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.69769154912845
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 107.01278728935364
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 65,
+      "reward": 105.74351651812611
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 104.83504634425387
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.50687766690095
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.35733326644669
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 82,
+      "reward": 106.2712337170668
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.2612837709146
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.250554364359
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.50386652565848
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.56397642572384
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.22420369587951
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.08014802419233
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.15653859832088
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 69,
+      "reward": 106.45874824705194
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.75871632086276
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.29783988422454
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.86164051345526
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 104.70887501720033
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 68,
+      "reward": 104.81670967435791
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.56972238267946
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 107.1662949866334
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.3146367658406
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.4385927674096
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.98557151516064
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 68,
+      "reward": 106.00993932997562
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.4831240719359
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.75037809641225
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.8646689799022
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.45104264034893
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 106.57491780793859
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.22229581529132
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.31975352893583
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 105.85122806924294
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.88480083304017
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.38482479967357
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.08434039285751
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.58840386281916
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.68399637351851
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.43238993540564
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.29604669436077
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.65384842057668
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.18849209777534
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.8990449520673
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 106.33279585696346
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 55,
+      "reward": 105.05945823319011
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.51514669776483
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.3864381023059
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.53781399896448
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.77097678463878
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.52936091621793
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.38597289345012
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.51793804058845
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.43834231616722
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.3743102140229
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.36189508314874
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.17528723270095
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.26305494170023
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.54798999310995
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 105.90047966080317
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.55044218045612
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.4766244621901
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.49121357900788
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.85706210153471
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.5231160438785
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.85107913900649
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.6366367221892
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.10995596763128
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 56,
+      "reward": 105.45857474683373
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.55558722402806
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.15690466793008
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.66386920050991
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.30550768342997
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.31405455194009
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.08148132725441
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.69890767275123
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 70,
+      "reward": 104.61075598056104
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 104.93491437174502
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.24200291564546
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.84183369724663
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 104.79799786885424
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 105.18809562004293
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 105.70730958576806
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.65763155648634
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 73,
+      "reward": 106.55447231015583
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.6013201974556
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.72776957718993
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 105.19522515688163
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 80,
+      "reward": 106.78461155964564
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.88087215909741
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.93731392481152
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.97221744861751
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 65,
+      "reward": 105.40964653508829
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.61614679413142
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 105.93888960822665
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.67773337048368
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 75,
+      "reward": 106.65917545616705
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 105.69631103623801
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 104.70403427677812
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 68,
+      "reward": 104.60972409266658
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 78,
+      "reward": 106.12253104400665
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 107.11737708715754
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 72,
+      "reward": 106.22464785555181
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 81,
+      "reward": 106.9541317875208
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 71,
+      "reward": 106.93414280321329
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 79,
+      "reward": 106.69136074606917
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 106.3215621099904
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.3488850352478
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 77,
+      "reward": 105.70068903575608
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 74,
+      "reward": 106.13799179978298
+    },
+    {
+      "scored": true,
+      "pickup": true,
+      "shots": 1,
+      "steps": 76,
+      "reward": 105.75671677365403
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "revision": "6f430a763da92926f0d7afb44314bbad020b1bc6",
+  "graph": "3c819e6747ce6a6ec134063bcb0ee8970ece67991cfae92c2661b158a824b5c0",
+  "node": "v26.14.0",
+  "arms": [
+    "cns",
+    "cns-shuffled",
+    "mlp-matched"
+  ],
+  "rates": [
+    0.001,
+    0.003
+  ],
+  "development": [
+    2,
+    3
+  ],
+  "final": [
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "validation": 4242,
+  "held": 731946217
+}

@@ -5,6 +5,8 @@
   "type": "module",
   "description": "Teach an embodied fruit fly to shoot a basketball: connectome-flavoured control policy trained with evolution strategies inside a browser sim.",
   "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "bench": "node tools/bench.mjs",
     "train": "node tools/train.mjs",
     "serve": "node tools/serve.mjs"
   }

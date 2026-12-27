@@ -1,0 +1,194 @@
+[
+  {
+    "arm": "cns",
+    "seed": 2,
+    "lr": 0.001,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 400,
+      "makes": 0,
+      "reward": 18.12868735262519,
+      "scored": 0,
+      "pickup": 0.97,
+      "shots": 2.05
+    }
+  },
+  {
+    "arm": "cns",
+    "seed": 2,
+    "lr": 0.003,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 400,
+      "makes": 0,
+      "reward": 1.6191580339252603,
+      "scored": 0,
+      "pickup": 0,
+      "shots": 0
+    }
+  },
+  {
+    "arm": "cns",
+    "seed": 3,
+    "lr": 0.001,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 380,
+      "makes": 10,
+      "reward": 46.641639726962005,
+      "scored": 0.1,
+      "pickup": 0.99,
+      "shots": 0.99
+    }
+  },
+  {
+    "arm": "cns",
+    "seed": 3,
+    "lr": 0.003,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 340,
+      "makes": 55,
+      "reward": 75.55239865392284,
+      "scored": 0.55,
+      "pickup": 0.98,
+      "shots": 0.98
+    }
+  },
+  {
+    "arm": "cns-shuffled",
+    "seed": 2,
+    "lr": 0.001,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 400,
+      "makes": 0,
+      "reward": 22.205390000031347,
+      "scored": 0,
+      "pickup": 0.98,
+      "shots": 1.86
+    }
+  },
+  {
+    "arm": "cns-shuffled",
+    "seed": 2,
+    "lr": 0.003,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 380,
+      "makes": 77,
+      "reward": 90.1832419421391,
+      "scored": 0.77,
+      "pickup": 1,
+      "shots": 1
+    }
+  },
+  {
+    "arm": "cns-shuffled",
+    "seed": 3,
+    "lr": 0.001,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 400,
+      "makes": 0,
+      "reward": 29.20325595009191,
+      "scored": 0,
+      "pickup": 1,
+      "shots": 1.06
+    }
+  },
+  {
+    "arm": "cns-shuffled",
+    "seed": 3,
+    "lr": 0.003,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 260,
+      "makes": 80,
+      "reward": 90.85452699698803,
+      "scored": 0.8,
+      "pickup": 0.98,
+      "shots": 0.98
+    }
+  },
+  {
+    "arm": "mlp-matched",
+    "seed": 2,
+    "lr": 0.001,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 400,
+      "makes": 22,
+      "reward": 51.520642965848694,
+      "scored": 0.22,
+      "pickup": 0.94,
+      "shots": 1.14
+    }
+  },
+  {
+    "arm": "mlp-matched",
+    "seed": 2,
+    "lr": 0.003,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 400,
+      "makes": 62,
+      "reward": 80.01696129843214,
+      "scored": 0.62,
+      "pickup": 1,
+      "shots": 1.04
+    }
+  },
+  {
+    "arm": "mlp-matched",
+    "seed": 3,
+    "lr": 0.001,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 400,
+      "makes": 66,
+      "reward": 83.72930832315173,
+      "scored": 0.66,
+      "pickup": 1,
+      "shots": 1
+    }
+  },
+  {
+    "arm": "mlp-matched",
+    "seed": 3,
+    "lr": 0.003,
+    "validation": {
+      "rule": "hoop",
+      "seed": 4242,
+      "episodes": 100,
+      "iter": 360,
+      "makes": 99,
+      "reward": 105.44833847870288,
+      "scored": 0.99,
+      "pickup": 1,
+      "shots": 2
+    }
+  }
+]

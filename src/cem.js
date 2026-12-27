@@ -19,7 +19,11 @@ export function makeCEM(rng, brain, opts = {}) {
     brain,
     nParams: opts.nParams ?? brain.nParams,
     mean: brain.initParams(rng),
-    best: null,
+    best: null,          // champion, see verifyBest
+    bestReward: -Infinity,
+    bestEpisodes: 0,     // how many episodes bestReward averages over
+    verifyEvery: opts.verifyEvery ?? 5,        // iterations between challenges
+    verifyEpisodes: opts.verifyEpisodes ?? 8,  // episodes each side gets
     sigma0: opts.sigma0 ?? 0.5,
     sigma: opts.sigma0 ?? 0.5,
     sigmaMin: opts.sigmaMin ?? 0.04,
@@ -40,6 +44,33 @@ export function sampleParams(cem) {
   const s = cem.sigma;
   for (let i = 0; i < p.length; i++) p[i] = cem.mean[i] + s * gauss(cem.rng);
   return p;
+}
+
+function average(evaluate, params, n) {
+  let s = 0;
+  for (let i = 0; i < n; i++) s += evaluate(params).reward;
+  return s / n;
+}
+
+// Decide who is champion on fresh episodes, never on the one that got a sample
+// noticed: with 48 candidates and one start each, the top reward is mostly luck.
+// The sitting champion is re-tested too and keeps a running average, so a lucky
+// first verification wears off instead of locking everyone else out.
+function verifyBest(cem, evaluate, challengers) {
+  const n = cem.verifyEpisodes;
+  if (cem.best) {
+    const r = average(evaluate, cem.best, n);
+    cem.bestReward = (cem.bestReward * cem.bestEpisodes + r * n) / (cem.bestEpisodes + n);
+    cem.bestEpisodes += n;
+  }
+  for (const params of challengers) {
+    const r = average(evaluate, params, n);
+    if (r > cem.bestReward) {
+      cem.best = Float64Array.from(params);
+      cem.bestReward = r;
+      cem.bestEpisodes = n;
+    }
+  }
 }
 
 // evaluate(params) -> { reward, scored }
@@ -72,13 +103,13 @@ export function trainIteration(cem, evaluate) {
   cem.lastMeanReward = top.reduce((s, r) => s + r.reward, 0) / elite;
   cem.lastBestReward = results[0].reward;
   cem.lastSuccess = top.reduce((s, r) => s + (r.scored ? 1 : 0), 0) / elite;
-  cem.best = results[0].scored ? results[0].params : cem.best;
+  if (cem.iter % cem.verifyEvery === 0) verifyBest(cem, evaluate, [cem.mean, results[0].params]);
   cem.history.push({ iter: cem.iter, mean: cem.lastMeanReward, best: cem.lastBestReward, succ: cem.lastSuccess });
   if (cem.history.length > 5000) cem.history.shift();
   return cem;
 }
 
-// Best policy we have seen so far: any scored sample, else the current mean.
+// Best policy verified so far, else the current mean.
 export function bestParams(cem) {
   return cem.best ?? cem.mean;
 }
