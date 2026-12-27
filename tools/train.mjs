@@ -72,7 +72,8 @@ const brainDigest = kind === 'mlp' ? null : brainSha256(brainFile);
 const brain = makeBrain(kind, kind === 'mlp' ? null : loadBrainJSON(brainFile), brainOpts);
 
 const search = opt === 'ppo'
-  ? { episodes: arg('episodes', 64), epochs: arg('epochs', 4), minibatch: arg('minibatch', 512), lr: arg('lr', 3e-3),
+  ? { requireHeight: arg('require-height', false), curriculum: arg('curriculum', 0),
+      episodes: arg('episodes', 64), epochs: arg('epochs', 4), minibatch: arg('minibatch', 512), lr: arg('lr', 3e-3),
       lrFinal: arg('lr-final', arg('lr', 3e-3) * 0.1), criticLr: arg('critic-lr', 1e-3), logStd: arg('log-std', -0.5),
       gamma: arg('gamma', 0.99), lambda: arg('lambda', 0.95), entropy: arg('entropy', 0), targetKl: arg('target-kl', 0.03), iters }
   : opt === 'es'

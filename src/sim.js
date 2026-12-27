@@ -213,13 +213,14 @@ function advanceBall(p, v, dt, floor = -Infinity) {
 
 // Grade even short releases. Find the closest point on the descending
 // segments of the same damped flight the simulator will integrate.
-export function hoopMiss(position, velocity) {
+export function hoopMiss(position, velocity, requireHeight = false) {
   const p = position.slice(), v = velocity.slice(), h = C.HOOP;
   let best = Infinity;
   do {
     const x = p[0] - h.x, y = p[1] - h.y, z = p[2] - h.z;
     advanceBall(p, v, C.CONTROL_DT);
     if (v[1] > 0) continue;
+    if (requireHeight && !Number.isFinite(best) && y <= 0) return Infinity;
     const dx = v[0] * C.CONTROL_DT, dy = v[1] * C.CONTROL_DT, dz = v[2] * C.CONTROL_DT;
     const dot = x * dx + y * dy + z * dz;
     const t = Math.max(0, Math.min(1, -dot / (dx * dx + dy * dy + dz * dz || 1)));
@@ -354,7 +355,7 @@ function legStep(env, act) {
     }
     const h = C.HOOP;
     const rimDist = dist(fly.p[0], fly.p[1], fly.p[2], h.x, h.y, h.z);
-    const miss = env.rule !== 'legacy' ? hoopMiss(ball.p, ball.v) : shotMiss(grip, ball.v, [h.x, h.y, h.z]);
+    const miss = env.rule !== 'legacy' ? hoopMiss(ball.p, ball.v, env.requireHeight) : shotMiss(grip, ball.v, [h.x, h.y, h.z]);
     env.release = { rimDist, speed: Math.hypot(...ball.v), miss };
     if (env.rule === 'hoop-v2') {
       env.release.position = ball.p.slice();

@@ -18,7 +18,7 @@ function gauss(rng) {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
 }
 
-function makeAdam(n) {
+export function makeAdam(n) {
   const m = new Float64Array(n), v = new Float64Array(n);
   let t = 0;
   // Descends, after scaling g down to at most `maxNorm`.
@@ -73,6 +73,11 @@ function makeCritic(rng, hid) {
 export function makePPO(rng, brain, opts = {}) {
   const episodes = opts.episodes ?? 64;
   const cap = episodes * C.EPISODE_STEPS;
+  const env = makeEnv(rng, opts.rule);
+  const curriculum = opts.curriculum ?? 0;
+  if ((opts.requireHeight || curriculum) && env.rule !== 'hoop-v2') throw Error('Training interventions require hoop-v2');
+  if (!Number.isInteger(curriculum) || curriculum < 0) throw Error('Invalid curriculum duration');
+  env.requireHeight = !!opts.requireHeight;
   return {
     rng, brain,
     nParams: brain.nParams,
@@ -82,7 +87,7 @@ export function makePPO(rng, brain, opts = {}) {
     critic: makeCritic(rng, opts.criticHidden ?? 64),
     adam: makeAdam(brain.nParams),
     adamStd: makeAdam(C.ACT),
-    env: makeEnv(rng, opts.rule),
+    env, curriculum,
     episodes,                             // per iteration, each from a new start
     epochs: opts.epochs ?? 4,
     minibatch: opts.minibatch ?? 512,
@@ -109,6 +114,17 @@ export function makePPO(rng, brain, opts = {}) {
   };
 }
 
+// Ease pickup without changing the RNG stream or providing expert actions.
+// Keep the ball on the floor, leaving the goal and full carry distance fixed.
+export function easePickup(env, fraction) {
+  const {fly, ball} = env;
+  fly.p[0] += fraction * (ball.p[0] - fly.p[0]);
+  fly.p[1] += fraction * (C.BALL_R + C.GRAB_DOWN + 0.25 - fly.p[1]);
+  fly.p[2] += fraction * (ball.p[2] + C.GRAB_FWD - fly.p[2]);
+  fly.yaw += fraction * (Math.atan2(C.HOOP.x - fly.p[0], C.HOOP.z - fly.p[2]) +
+    (fly.p[0] > 0 ? 2 * Math.PI : 0) - fly.yaw);
+}
+
 // startRng(episode) -> the random stream that episode's start is drawn from.
 export function ppoIteration(ppo, startRng) {
   const { rng, brain, learner, critic, env, buf, logStd, mean, gamma, lambda, clip } = ppo;
@@ -121,6 +137,7 @@ export function ppoIteration(ppo, startRng) {
   for (let k = 0; k < A; k++) std[k] = Math.exp(logStd[k]);
   for (let e = 0; e < ppo.episodes; e++) {
     reset(env, startRng(ppo.episode++));
+    if (ppo.iter < ppo.curriculum) easePickup(env, 1 - ppo.iter / ppo.curriculum);
     for (let over = false; !over; n++) {
       const x = buf.x.subarray(n * VIN, (n + 1) * VIN);
       x.set(observe(env));
