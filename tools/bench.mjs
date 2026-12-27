@@ -79,8 +79,8 @@ function runSim(episodes) {
   let totalSteps = 0;
   const t0 = performance.now();
   for (let e = 0; e < episodes; e++) {
-    const r = runEpisode(env, constPolicy, rng);
-    totalSteps += r.steps;
+    runEpisode(env, constPolicy, rng);
+    totalSteps += env.k; // Includes the step that ended the episode.
   }
   const sec = (performance.now() - t0) / 1000;
   return totalSteps / sec;
