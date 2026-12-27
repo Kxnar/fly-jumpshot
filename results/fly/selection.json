@@ -1,0 +1,178 @@
+{
+  "screen": [
+    {
+      "name": "C-45",
+      "makes": 390,
+      "pickups": 487,
+      "throws": 487,
+      "count": 500
+    },
+    {
+      "name": "C-50",
+      "makes": 459,
+      "pickups": 487,
+      "throws": 487,
+      "count": 500
+    },
+    {
+      "name": "D-41",
+      "makes": 433,
+      "pickups": 498,
+      "throws": 498,
+      "count": 500
+    },
+    {
+      "name": "D-46",
+      "makes": 428,
+      "pickups": 496,
+      "throws": 496,
+      "count": 500
+    },
+    {
+      "name": "D-48",
+      "makes": 429,
+      "pickups": 495,
+      "throws": 495,
+      "count": 500
+    },
+    {
+      "name": "D-50",
+      "makes": 448,
+      "pickups": 500,
+      "throws": 500,
+      "count": 500
+    }
+  ],
+  "practice": [
+    {
+      "trial": 0,
+      "updates": 0,
+      "makes": 459
+    },
+    {
+      "trial": 1,
+      "updates": 100,
+      "makes": 449
+    },
+    {
+      "trial": 1,
+      "updates": 200,
+      "makes": 448
+    },
+    {
+      "trial": 1,
+      "updates": 300,
+      "makes": 457
+    },
+    {
+      "trial": 1,
+      "updates": 400,
+      "makes": 452
+    },
+    {
+      "trial": 1,
+      "updates": 500,
+      "makes": 453
+    },
+    {
+      "trial": 1,
+      "updates": 600,
+      "makes": 446
+    },
+    {
+      "trial": 1,
+      "updates": 700,
+      "makes": 443
+    },
+    {
+      "trial": 1,
+      "updates": 800,
+      "makes": 444
+    },
+    {
+      "trial": 2,
+      "updates": 100,
+      "makes": 455
+    },
+    {
+      "trial": 2,
+      "updates": 200,
+      "makes": 456
+    },
+    {
+      "trial": 2,
+      "updates": 300,
+      "makes": 454
+    },
+    {
+      "trial": 2,
+      "updates": 400,
+      "makes": 456
+    },
+    {
+      "trial": 2,
+      "updates": 500,
+      "makes": 454
+    },
+    {
+      "trial": 2,
+      "updates": 600,
+      "makes": 459
+    },
+    {
+      "trial": 2,
+      "updates": 700,
+      "makes": 462
+    },
+    {
+      "trial": 2,
+      "updates": 800,
+      "makes": 457
+    },
+    {
+      "trial": 3,
+      "updates": 100,
+      "makes": 459
+    },
+    {
+      "trial": 3,
+      "updates": 200,
+      "makes": 457
+    },
+    {
+      "trial": 3,
+      "updates": 300,
+      "makes": 465
+    },
+    {
+      "trial": 3,
+      "updates": 400,
+      "makes": 454
+    },
+    {
+      "trial": 3,
+      "updates": 500,
+      "makes": 460
+    },
+    {
+      "trial": 3,
+      "updates": 600,
+      "makes": 461
+    },
+    {
+      "trial": 3,
+      "updates": 700,
+      "makes": 459
+    },
+    {
+      "trial": 3,
+      "updates": 800,
+      "makes": 460
+    }
+  ],
+  "selected": {
+    "trial": 3,
+    "updates": 300,
+    "makes": 465
+  }
+}

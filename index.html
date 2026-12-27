@@ -1,203 +1,116 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ts fly ballin &mdash; Fly Jumpshot</title>
-<style>
-  :root {
-    --bg: #070b14;
-    --panel: rgba(15, 23, 42, 0.88);
-    --edge: rgba(148, 163, 184, 0.22);
-    --ink: #e2e8f0;
-    --dim: #94a3b8;
-    --accent: #38bdf8;
-    --good: #34d399;
-    --warn: #fbbf24;
-    --bad: #f87171;
-    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    background: var(--bg); color: var(--ink);
-    font: 13px/1.5 var(--mono);
-    display: grid; grid-template-columns: 1fr 330px;
-    overflow: hidden;
-  }
-  @media (max-width: 1020px) {
-    body { grid-template-columns: 1fr 296px; font-size: 12px; }
-  }
-  #stage { position: relative; overflow: hidden; }
-  canvas { display: block; width: 100%; height: 100%; }
-
-  #banner {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    background: rgba(7, 11, 20, 0.94); text-align: center; padding: 24px;
-    z-index: 20; color: var(--dim);
-  }
-  #banner.hide { display: none; }
-  #banner b { color: var(--ink); }
-
-  #hud {
-    position: absolute; left: 14px; top: 12px; pointer-events: none;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.92);
-  }
-  #hud .big { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
-  #hud .sub { color: var(--dim); font-size: 11px; margin-top: 2px; }
-  #toast {
-    position: absolute; left: 50%; top: 14%; transform: translateX(-50%);
-    font-size: 26px; font-weight: 700; letter-spacing: 0.08em;
-    color: #fef08a;
-    text-shadow: 0 2px 14px rgba(251,191,36,0.55), 0 2px 10px rgba(0,0,0,0.95);
-    opacity: 0; transition: opacity .16s;
-    pointer-events: none;
-  }
-  #toast.show { opacity: 1; }
-
-  aside {
-    background: var(--panel); border-left: 1px solid var(--edge);
-    padding: 12px 13px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px;
-  }
-  aside h1 { font-size: 15px; margin: 0; letter-spacing: .04em; }
-  aside h1 small { color: var(--dim); font-weight: 400; font-size: 11px; display: block; margin-top: 3px; letter-spacing: 0; }
-  fieldset { border: 1px solid var(--edge); border-radius: 6px; padding: 9px 10px 10px; margin: 0; }
-  legend { color: var(--accent); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 0 4px; }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; }
-  button {
-    font: inherit; font-size: 12px; color: var(--ink); background: rgba(56,189,248,0.10);
-    border: 1px solid var(--edge); border-radius: 5px; padding: 5px 9px; cursor: pointer;
-  }
-  button:hover:not(:disabled) { background: rgba(56,189,248,0.22); }
-  button[aria-pressed="true"] { background: var(--accent); color: #04121d; border-color: var(--accent); font-weight: 700; }
-  button:disabled { opacity: .4; cursor: not-allowed; }
-  label { display: block; color: var(--dim); font-size: 11px; margin: 7px 0 3px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  td { padding: 2px 0; vertical-align: top; }
-  td:last-child { text-align: right; color: var(--dim); }
-  td.k { color: var(--dim); }
-  .kv b { color: var(--ink); }
-  .note { color: var(--dim); font-size: 11px; line-height: 1.45; }
-  .note code { color: var(--accent); }
-  .ok { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
-  #chart { width: 100%; height: 52px; display: block; background: rgba(0,0,0,.28); border-radius: 4px; }
-  .keys { color: var(--dim); font-size: 11px; }
-  .keys kbd {
-    background: rgba(148,163,184,0.14); border: 1px solid var(--edge); border-radius: 3px;
-    padding: 0 4px; color: var(--ink);
-  }
-  a { color: var(--accent); }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>On the Acquisition of a Jump Shot by a Simulated Fruit Fly</title>
+  <script>
+    // Preserve the original viewer's controller, manual capture and experiment URLs.
+    const query = new URLSearchParams(location.search);
+    const archived = ['manual','rule','controller','weights','cam','seed'].some(key => query.has(key));
+    if (archived) {
+      location.replace('lab.html' + location.search);
+    }
+  </script>
+  <link rel="stylesheet" href="web/court.css">
 </head>
 <body>
-<div id="stage">
-  <canvas id="view"></canvas>
-  <div id="hud">
-    <div class="big" id="hudTitle">loading&hellip;</div>
-    <div class="sub" id="hudSub"></div>
-    <div class="sub" id="hudRule"></div>
-  </div>
-  <div id="toast"></div>
-  <div id="banner"><div>loading MaleCNS brain &mdash; <b>brain.json</b></div></div>
-</div>
+<main>
+  <article>
+    <header>
+      <h1>On the Acquisition of a Jump Shot<br> by a Simulated Fruit Fly</h1>
+      <p class="author">Kxnar</p>
+      <section class="abstract">
+        <h2>Abstract</h2>
+        <p>We investigate whether a simulated fruit fly can acquire a basketball, transport it towards a hoop and release it at an appropriate time. A controller derived from fruit fly wiring scored on 456 of 500 previously unseen starts (91.2%).</p>
+      </section>
+    </header>
 
-<aside>
-  <h1>ts fly ballin
-    <small><span id="srcTag">MaleCNS v1.0</span> <span id="srcTail">connectome backbone. Nothing in a fly connectome encodes shooting.</span></small>
-  </h1>
+    <figure id="apparatus">
+      <canvas id="court" tabindex="0" aria-label="Side view of the fly and ball. Drag to place the ball, or use the arrow keys to adjust its starting position."></canvas>
+      <figcaption>
+        <strong>Figure 1.</strong> The experimental apparatus in lateral projection. The fly is enlarged.
+        <span id="phase" role="status">Loading observations.</span>
+        <span class="controls">
+          <button id="pause" disabled>Pause</button> ·
+          <button id="replay" disabled>Reproduce this shot</button> ·
+          <button id="learn" disabled>Observe training</button>
+        </span>
+        <span class="instruction">Drag the ball to alter its initial position.<sup><a href="#note1">1</a></sup></span>
+      </figcaption>
+    </figure>
 
-  <fieldset>
-    <legend>controller</legend>
-    <div class="row">
-      <button id="cCns" aria-pressed="true" title="MaleCNS v1.0 visuomotor backbone">MaleCNS connectome</button>
-      <button id="cMlp" aria-pressed="false" title="Placeholder MLP control - NOT a connectome">MLP control</button>
-      <button id="cCnsShuffled" aria-pressed="false" hidden title="Degree-shuffled MaleCNS wiring control">shuffled connectome</button>
-      <button id="cMlpMatched" aria-pressed="false" hidden title="Parameter-matched MLP control - NOT a connectome">matched MLP</button>
+    <div class="columns">
+      <div>
+        <section>
+          <h2>1&emsp;Introduction</h2>
+          <p>At the beginning of each trial the fly is in the air and the ball is on the ground. The required final arrangement places the ball in the basket. No condition is imposed on the whereabouts of the fly.</p>
+        </section>
+        <section>
+          <h2>2&emsp;Methods</h2>
+          <p>We reduced the MaleCNS wiring diagram [1] to 256 relay types and 512 descending and efferent types. We fixed the connections between these layers, their signs and the sets of cells driving each motor command.</p>
+          <p>The fly received 26 observations and issued five commands at 20 Hz. It learned by trial and error using proximal policy optimisation. The selected run received no demonstrations.</p>
+          <p>We compared six shortlisted runs on 500 practice starts. We then made small changes to the leading controller, trying each change and its predecessor from the same positions. We selected the version with the most practice baskets.</p>
+        </section>
+      </div>
+      <div>
+        <figure id="activity">
+          <canvas id="neurons" aria-label="Absolute activation over time for sensory inputs, relays, descending neurons and muscle commands"></canvas>
+          <figcaption><strong>Figure 2.</strong> Activity during the trial in Figure 1. Darker marks indicate larger absolute values. The vertical line gives the current time.</figcaption>
+        </figure>
+        <section>
+          <h2>3&emsp;Results</h2>
+          <p>The selected fly scored on 465 of the 500 practice starts. We fixed its parameters and tested it once on 500 new starts. Of these, 44 ended without a basket.</p>
+          <table>
+            <caption><strong>Table 1.</strong> Completed trials.<sup><a href="#note2">2</a></sup></caption>
+            <thead><tr><th scope="col">Sample</th><th scope="col">Attempts</th><th scope="col">Baskets</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">This session</th><td id="shots">0</td><td id="made">0</td></tr>
+              <tr><th scope="row">Held out</th><td>500</td><td>456</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
     </div>
-    <div class="note" id="ctlInfo" style="margin-top:6px">-</div>
-  </fieldset>
 
-  <fieldset>
-    <legend>mode</legend>
-    <div class="row" style="margin-bottom:6px">
-      <button id="hoopRule">original hoop</button>
-      <button id="hoop-v2Rule">hoop v2</button>
-      <button id="legacyRule">legacy target</button>
+    <figure id="learning">
+      <div id="stages" role="group" aria-label="Play a training stage in Figure 1"></div>
+      <figcaption><strong>Figure 3.</strong> Five stages of the same run, from a common initial position.
+        (a) Before training. The fly leaves. (b) The fly acquires the ball and retains it.
+        (c) The fly releases the ball. (d) The ball enters the basket. (e) The ball enters the basket again.
+        Percentages give the fraction of 500 practice starts resulting in a basket. Select a panel to reproduce the observation in Figure 1.</figcaption>
+    </figure>
+
+    <div class="columns">
+      <div>
+        <section>
+          <h2>4&emsp;Discussion</h2>
+          <p>Acquiring the ball and relinquishing it were distinct achievements. At the stage shown in Figure 3(b), the fly picked up the ball on 339 of 500 starts. It released the ball on none of them.</p>
+          <p>An ordinary neural network learns this task at least as well. The result concerns one selected fly.</p>
+        </section>
+        <section>
+          <h2>5&emsp;Limitations</h2>
+          <p>The sensory inputs, flight mechanics and grasp are model assumptions. We count a downward passage with sufficient clearance at rim height. Neither the rim nor the backboard exerts a force on the ball.</p>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h2>6&emsp;Acknowledgements</h2>
+          <p>We thank the fly.</p>
+        </section>
+        <section>
+          <h2>References</h2>
+          <p class="reference">[1]&ensp; Berg, S. et al. <a href="https://doi.org/10.1016/j.cell.2026.08.015">Sexual dimorphism in the complete Drosophila male central nervous system connectome.</a> <i>Cell</i> <b>189</b>(18), 5504–5526.e15 (2026). <a href="https://male-cns.janelia.org/">MaleCNS v1.0</a> (CC BY 4.0).</p>
+        </section>
+        <aside>
+          <p id="note1"><sup>1</sup> The arrow keys also move the ball when Figure 1 has focus. Up and down change depth, which is omitted from this projection.</p>
+          <p id="note2"><sup>2</sup> The session includes training illustrations and manually placed balls. Replays are excluded. <a href="lab.html">Additional controllers and apparatus</a>.</p>
+        </aside>
+      </div>
     </div>
-    <div class="row">
-      <button id="mBrain" aria-pressed="true">watch brain</button>
-      <button id="mFly">fly it</button>
-      <button id="mTrain">train here</button>
-    </div>
-    <div class="row" style="margin-top:6px">
-      <button id="bReset">reset</button>
-      <button id="bCam">camera: chase</button>
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>run</legend>
-    <table>
-      <tr><td class="k">episode</td><td id="sEp">-</td></tr>
-      <tr><td class="k">carrying</td><td id="sHold">-</td></tr>
-      <tr><td class="k">pickup</td><td id="sPickup">-</td></tr>
-      <tr><td class="k">dist to rim</td><td id="sDist">-</td></tr>
-      <tr><td class="k">shots</td><td id="sShots">-</td></tr>
-      <tr><td class="k">crossing offset</td><td id="sMiss">-</td></tr>
-      <tr><td class="k">scored</td><td id="sScore">-</td></tr>
-      <tr><td class="k">return</td><td id="sRet">-</td></tr>
-    </table>
-    <label>thrust trim <span id="lTrim" class="warn">0</span></label>
-    <input type="range" id="trim" min="-100" max="100" value="0">
-  </fieldset>
-
-  <fieldset id="cnsBox">
-    <legend>controller detail</legend>
-    <div class="kv note" id="brainInfo">-</div>
-    <label id="lChart">m1 relay activity (mean |h|)</label>
-    <canvas id="chart" width="300" height="52"></canvas>
-    <div class="row" style="margin-top:8px">
-      <button id="bReport">download report</button>
-      <button id="bDownloadWeights">save weights</button>
-    </div>
-  </fieldset>
-
-  <fieldset id="trainBox" hidden>
-    <legend>in-browser training</legend>
-    <div class="note" id="trainInfo">CEM in a worker. Nothing here uses a GPU.</div>
-    <label>iterations <span id="lIters">3000</span></label>
-    <input type="range" id="trIters" min="100" max="8000" step="100" value="3000">
-    <div class="row" style="margin-top:6px">
-      <button id="bGo">start</button>
-      <button id="bStop" disabled>stop</button>
-      <button id="bApply" disabled>use result</button>
-    </div>
-    <table style="margin-top:8px">
-      <tr><td class="k">iter</td><td id="tIter">0</td></tr>
-      <tr><td class="k">mean-elite</td><td id="tMean">-</td></tr>
-      <tr><td class="k">sigma</td><td id="tSigma">-</td></tr>
-      <tr><td class="k">elite scoring</td><td id="tSucc">-</td></tr>
-    </table>
-  </fieldset>
-
-  <fieldset id="keysBox" hidden>
-    <legend>manual control</legend>
-    <div class="keys">
-      <kbd>W</kbd>/<kbd>S</kbd> pitch &middot; <kbd>A</kbd>/<kbd>D</kbd> yaw &middot;
-      <kbd>Space</kbd> hold/release legs &middot; <kbd>Q</kbd>/<kbd>E</kbd> leg push power<br>
-      <kbd>Shift</kbd> more thrust &middot; <kbd>Ctrl</kbd> less &middot; <kbd>R</kbd> reset
-    </div>
-  </fieldset>
-
-  <div class="note" id="provenanceFooter">
-    The connectome controller uses wiring and inferred cell polarities from MaleCNS v1.0
-    (<a href="https://male-cns.janelia.org/" target="_blank" rel="noopener">male-cns.janelia.org</a>,
-    Berg et al., <i>Cell</i> 189(18), 5504-5526, 2026, CC-BY 4.0) pruned to a 3-layer visuomotor backbone.
-    Training adjusts gains, biases and motor readout weights.
-  </div>
-</aside>
-
-<script type="module" src="./web/app.js"></script>
+    <footer>1</footer>
+  </article>
+</main>
+<script type="module">if (!archived) import('./web/game.js');</script>
 </body>
 </html>
