@@ -159,7 +159,7 @@ export function solveBallisticRelease(ballPos, rimPos = HOOP_P, opts = {}) {
       const v = [base[0] + sp * dir[0], base[1] + sp * dir[1], base[2] + sp * dir[2]];
       const r = rolloutBall(ballPos, v, rollOpts);
       if (!r.crossed) return { r, v, e: null };
-      const axis = opts.rule !== 'legacy' ? 2 : 1;
+      const axis = (opts.rule ?? 'legacy') !== 'legacy' ? 2 : 1;
       return { r, v, e: [r.cross[0] - rim[0], r.cross[axis] - rim[axis]] };
     };
 

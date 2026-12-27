@@ -98,3 +98,11 @@ test('ascending through the opening disqualifies the same shot only under hoop-v
     assert.equal(e.fromBelow,false);
   }
 });
+
+test('default ballistic solver still targets the archived vertical plane', async () => {
+  const { solveBallisticRelease } = await import('../tools/analytic_baseline.mjs');
+  const p = [0, C.HOOP.y - 0.3, C.HOOP.z + 6];
+  const a = solveBallisticRelease(p);
+  assert.ok(a.scored && a.converged);
+  assert.deepEqual(a, solveBallisticRelease(p, undefined, {rule:'legacy'}));
+});
