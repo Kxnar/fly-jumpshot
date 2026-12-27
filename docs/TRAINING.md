@@ -18,3 +18,5 @@ Measured under `flock` on an AMD Ryzen 7 5700U (Node `v26.14.0`, 3 trials, `pop=
 | `sim` rollout | 653,858 steps/s | 723,093 steps/s | 1.11× |
 | `mlp` forward / CEM | 355,104/s · 15.36 ms/iter | 775,308/s · 7.44 ms/iter | 2.18× / 2.06× |
 | `cns` forward / CEM | 19,625/s · 148.18 ms/iter | 42,857/s · 39.91 ms/iter | **2.18× / 3.71×** |
+
+The recorded simulation rates left out the last step of each episode, so both absolute rates are about 3% low for 35-step episodes and the ratio is unchanged if both runs used the same episodes.
