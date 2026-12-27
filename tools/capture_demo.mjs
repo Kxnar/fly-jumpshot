@@ -450,7 +450,7 @@ export function simulateSeed(brain, params, seed, rule = 'legacy') {
     flightSteps: (releaseStep >= 0 && scoreStep >= 0) ? (scoreStep - releaseStep) : 0,
     releaseDist,
     apexY,
-    rimOffset: rule === 'hoop' ? env.crossing?.offset ?? Infinity : Math.hypot(env.ball.p[0] - h.x, env.ball.p[1] - h.y),
+    rimOffset: rule !== 'legacy' ? env.crossing?.offset ?? Infinity : Math.hypot(env.ball.p[0] - h.x, env.ball.p[1] - h.y),
   };
 }
 
@@ -617,7 +617,7 @@ async function main() {
 
       if (scoreFrameIdx < 0 && state.scored) {
         if (state.rule !== rule || s + 1 !== shot.scoreStep ||
-            (rule === 'hoop' && Math.abs(state.crossing.offset - shot.rimOffset) > 1e-9)) {
+            (rule !== 'legacy' && Math.abs(state.crossing.offset - shot.rimOffset) > 1e-9)) {
           throw new Error('Browser score disagrees with simulator');
         }
         scoreFrameIdx = frameIdx - 1;

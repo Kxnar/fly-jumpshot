@@ -188,7 +188,7 @@ async function boot() {
 
   const rule = QS_WEIGHTS ? weightsRule(S.weights[initialKind], QS_RULE) : checkRule(defaultRule);
   S.env = makeEnv(makeRng(QS_SEED), rule);
-  for (const key of ['hoop', 'legacy']) {
+  for (const key of ['hoop', 'hoop-v2', 'legacy']) {
     const btn = $(key + 'Rule');
     btn.setAttribute('aria-pressed', String(rule === key));
     btn.onclick = () => {
@@ -294,8 +294,8 @@ function paintController() {
   $('srcTail').textContent = c.tail;
   $('hudTitle').textContent = c.title;
 
-  $('hudRule').textContent = S.env.rule === 'hoop'
-    ? `Hoop · downward crossing · centre offset < ${(C.HOOP.r - C.BALL_R).toFixed(2)} m`
+  $('hudRule').textContent = S.env.rule !== 'legacy'
+    ? `${S.env.rule === 'hoop-v2' ? 'Hoop v2' : 'Hoop'} · downward crossing · centre offset < ${(C.HOOP.r - C.BALL_R).toFixed(2)} m`
     : `Legacy · vertical target · end-of-step offset < ${(C.HOOP.r + 0.3 * C.BALL_R).toFixed(3)} m`;
   $('hudSub').textContent = S.ctlNote;
 
@@ -488,7 +488,7 @@ function draw(t) {
   else R.broadcast(cam, focus, w, h);
 
   R.drawGround(ctx, cam, C);
-  if (env.rule === 'hoop') R.drawHoop(ctx, cam, C, S.flash > 0, S.swish);
+  if (env.rule !== 'legacy') R.drawHoop(ctx, cam, C, S.flash > 0, S.swish);
   else R.drawLegacyTarget(ctx, cam, C, S.flash > 0);
   R.drawBallTrail(ctx, cam, S.trail, S.swish);
   R.drawBall(ctx, cam, env.scored && env.crossing ? env.crossing.point : env.ball.p, S.spin);
@@ -556,7 +556,7 @@ function updateHUD() {
   } else {
     const dStr = S.lastShotDist != null ? ` @ ${S.lastShotDist.toFixed(1)}m` : '';
     $('sMiss').textContent = `${S.lastShotMiss.toFixed(2)} m${dStr}`;
-    const limit = env.rule === 'hoop' ? h.r - C.BALL_R : h.r + C.BALL_R * 0.3;
+    const limit = env.rule !== 'legacy' ? h.r - C.BALL_R : h.r + C.BALL_R * 0.3;
     $('sMiss').className = S.lastShotMiss < limit ? 'ok' : S.lastShotMiss < 3.0 ? 'warn' : 'bad';
   }
   $('sScore').textContent = `${S.scored}/${Math.max(1, S.ep)}` +
