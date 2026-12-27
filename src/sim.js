@@ -39,6 +39,7 @@ export function makeEnv(rng, rule = 'legacy') {
     ball: { p: [0, 0, 0], v: [0, 0, 0] },
     ballPrevZ: 0,
     holding: false,
+    carryOffset: [0, 0, 0],
     heldFor: 0,
     cooldown: 0,
     t: 0,
@@ -74,6 +75,7 @@ export function reset(env, rng = env.rng) {
   env.crossing = null;
   env.ballPrevZ = ball.p[2];
   env.holding = false;
+  env.carryOffset.fill(0);
   env.heldFor = 0;
   env.cooldown = 0;
   env.t = 0;
@@ -159,9 +161,22 @@ function flyStep(env, act, dt) {
     fly.v[j] += a * dt;
     fly.p[j] += fly.v[j] * dt;
   }
-  if (fly.p[1] < C.FLY_FLOOR) {
-    fly.p[1] = C.FLY_FLOOR;
+  // A held ball supports the carrier on contact. Integrate the two as
+  // a translating pair, without a bounce or any relative angular motion.
+  const attached = env.rule === 'hoop-v2' && env.holding;
+  const floor = attached ? Math.max(C.FLY_FLOOR, C.BALL_R - env.carryOffset[1]) : C.FLY_FLOOR;
+  if (fly.p[1] < floor) {
+    fly.p[1] = floor;
+    if (attached && fly.v[1] < 0) fly.v[1] = 0;
     if (fly.v[1] < 0) fly.v[1] = -fly.v[1] * 0.25;
+  }
+  if (attached) {
+    for (let j = 0; j < 3; j++) {
+      env.ball.p[j] = fly.p[j] + env.carryOffset[j];
+      env.ball.v[j] = fly.v[j];
+    }
+    // Protect the exact inequality against subtraction round-off at contact.
+    env.ball.p[1] = Math.max(C.BALL_R, env.ball.p[1]);
   }
 }
 
@@ -205,7 +220,7 @@ function ballStep(env, dt) {
   const x = ball.p[0], y = ball.p[1];
   env.ballPrevZ = ball.p[2];
   advanceBall(ball.p, ball.v, dt);
-  if (env.rule === 'hoop') {
+  if (env.rule !== 'legacy') {
     env.crossing = downwardCrossing(x, y, env.ballPrevZ, ball.p);
     if (env.crossing && env.crossing.offset < h.r - C.BALL_R) env.scored = true;
   }
@@ -302,6 +317,15 @@ function legStep(env, act) {
     if (act[3] > 0 && env.cooldown <= 0 && near && ball.p[1] < C.GRAB_MAX_HEIGHT) {
       env.holding = true;
       env.pickup = true;
+      if (env.rule === 'hoop-v2') {
+        // Inelastic catch at the contact point. RECOIL gives the ball/fly
+        // mass ratio implied by the existing release impulse.
+        for (let j = 0; j < 3; j++) {
+          env.carryOffset[j] = ball.p[j] - fly.p[j];
+          fly.v[j] = (fly.v[j] + C.RECOIL * ball.v[j]) / (1 + C.RECOIL);
+          ball.v[j] = fly.v[j];
+        }
+      }
     }
   } else if (act[3] < 0) {
     const shot = Math.min(1, Math.max(0, act[4]));
@@ -314,8 +338,12 @@ function legStep(env, act) {
     }
     const h = C.HOOP;
     const rimDist = dist(fly.p[0], fly.p[1], fly.p[2], h.x, h.y, h.z);
-    const miss = env.rule === 'hoop' ? hoopMiss(ball.p, ball.v) : shotMiss(grip, ball.v, [h.x, h.y, h.z]);
+    const miss = env.rule !== 'legacy' ? hoopMiss(ball.p, ball.v) : shotMiss(grip, ball.v, [h.x, h.y, h.z]);
     env.release = { rimDist, speed: Math.hypot(...ball.v), miss };
+    if (env.rule === 'hoop-v2') {
+      env.release.position = ball.p.slice();
+      env.release.velocity = ball.v.slice();
+    }
     env.shotBonus = rimDist >= C.SHOT_MIN_DIST
       ? C.SHOT_BONUS_MAX * Math.max(0, 1 - miss / C.SHOT_MISS_SCALE)
       : 0;
@@ -325,7 +353,7 @@ function legStep(env, act) {
     env.shots++;
   }
 
-  if (env.holding) {
+  if (env.holding && env.rule !== 'hoop-v2') {
     ball.p[0] = grip[0]; ball.p[1] = grip[1]; ball.p[2] = grip[2];
     ball.v[0] = fly.v[0]; ball.v[1] = fly.v[1]; ball.v[2] = fly.v[2];
   }
@@ -348,7 +376,7 @@ function objectiveDist(env, carrying) {
 export function done(env) {
   // No extra decisions after the buzzer. Follow a released ball until
   // it descends through rim height or can no longer reach it.
-  const inFlight = env.rule === 'hoop' && !env.holding && env.shots > 0 &&
+  const inFlight = env.rule !== 'legacy' && !env.holding && env.shots > 0 &&
     (env.ball.p[1] > C.HOOP.y || env.ball.v[1] > 0);
   return (env.k >= C.EPISODE_STEPS && !inFlight) || env.scored || env.landed ||
          Math.abs(env.ball.p[0]) > C.BOUNDS.x ||
@@ -358,7 +386,7 @@ export function done(env) {
 // One control step. `act` holds ACT values: pitch, yaw, thrust, grab, shot power,
 // each in [-1, 1] except thrust and shot power which are read on [0, 1].
 export function step(env, act) {
-  if (env.rule === 'hoop' && env.k >= C.EPISODE_STEPS) {
+  if (env.rule !== 'legacy' && env.k >= C.EPISODE_STEPS) {
     ballStep(env, C.CONTROL_DT);
     env.t += C.CONTROL_DT;
     env.k++;
@@ -412,7 +440,7 @@ export function step(env, act) {
     env.justReleased = false;
     env.shotBonus = 0;
   }
-  if (!prevScored && env.scored && (env.rule === 'hoop' || !carrying)) {
+  if (!prevScored && env.scored && (env.rule !== 'legacy' || !carrying)) {
     env.reward += C.SCORE_BONUS;
   }
   return done(env);

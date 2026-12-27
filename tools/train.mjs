@@ -60,7 +60,7 @@ const allowLocked = arg('allow-locked', false);
 assertUnlockedSeed(valSeed, allowLocked);
 assertUnlockedSeed(evalSeed, allowLocked);
 const minSucc = arg('min-succ', 0.5);
-const out = arg('out', join(HERE, '..', rule === 'hoop' ? 'weights-hoop.json' : 'weights.json'));
+const out = arg('out', join(HERE, '..', rule === 'legacy' ? 'weights.json' : `weights-${rule}.json`));
 
 const brainOpts = {};
 if (arg('shuffle-seed') !== undefined) brainOpts.shuffleSeed = arg('shuffle-seed');

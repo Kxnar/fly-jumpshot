@@ -33,7 +33,7 @@ export const HOOP_P = Object.freeze([C.HOOP.x, C.HOOP.y, C.HOOP.z]);
 export const SCORE_R = C.HOOP.r + C.BALL_R * 0.3;      // the sim's swish radius in the rim plane
 export const LOCKED_SEED = 900001;
 export const LOCKED_SEEDS = Object.freeze([900001, 731946217]);
-const scoreRadius = rule => rule === 'hoop' ? C.HOOP.r - C.BALL_R : SCORE_R;
+const scoreRadius = rule => rule !== 'legacy' ? C.HOOP.r - C.BALL_R : SCORE_R;
 const LIFT = 0.12;                                     // release lift fraction along the body up axis (sim.js)
 
 // --- exact ball forward model -------------------------------------------------
@@ -81,7 +81,7 @@ export function rolloutBall(p0, v0, opts = {}) {
     if (py > res.apex) res.apex = py;
     const dd = Math.hypot(px - rim[0], py - rim[1], pz - rim[2]);
     if (dd < closest) closest = dd;
-    if (rule === 'hoop') {
+    if (rule !== 'legacy') {
       const crossing = downwardCrossing(prevX, prevY, prevZ, [px, py, pz], target);
       if (crossing) {
         return { ...res, crossed: true, cross: crossing.point, offset: crossing.offset,
@@ -157,7 +157,7 @@ export function solveBallisticRelease(ballPos, rimPos = HOOP_P, opts = {}) {
       const v = [base[0] + sp * dir[0], base[1] + sp * dir[1], base[2] + sp * dir[2]];
       const r = rolloutBall(ballPos, v, rollOpts);
       if (!r.crossed) return { r, v, e: null };
-      const axis = opts.rule === 'hoop' ? 2 : 1;
+      const axis = opts.rule !== 'legacy' ? 2 : 1;
       return { r, v, e: [r.cross[0] - rim[0], r.cross[axis] - rim[axis]] };
     };
 
@@ -496,7 +496,7 @@ export function evaluateController(policyFn, { seed = 77777, episodes = 200, rul
         const b = env.ball.p;
         const dd = Math.hypot(b[0] - h.x, b[1] - h.y, b[2] - h.z);
         if (dd < pending.closest) pending.closest = dd;
-        if (rule === 'hoop' ? env.crossing : env.ballPrevZ > h.z && b[2] <= h.z) {
+        if (rule !== 'legacy' ? env.crossing : env.ballPrevZ > h.z && b[2] <= h.z) {
           rimMiss.push(env.crossing?.offset ?? Math.hypot(b[0] - h.x, b[1] - h.y));
           if (pending.first && env.scored) epFirstScored = true;
           pending = null;

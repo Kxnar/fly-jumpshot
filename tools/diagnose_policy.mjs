@@ -190,7 +190,7 @@ export function evaluatePolicyDetailed(fn, { seed = 77777, episodes = 500, rule 
       makes++;
       scoredMask[e] = 1;
       taxonomy.scored++;
-      if (rule === 'hoop') cleanMakes++;
+      if (rule !== 'legacy') cleanMakes++;
       if (Number.isFinite(lastRelDist)) makeReleaseDists.push(lastRelDist);
     } else if (!env.pickup) {
       taxonomy.no_pickup++;
@@ -736,7 +736,7 @@ if (isMain) {
     shufRep = runLesionStudy(p2, { brainPath, rule: ruleOverride, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
   } else {
     const p1 = args.find((a) => !a.startsWith('--'));
-    if (!p1) { console.error('usage: node tools/diagnose_policy.mjs <weights.json> [--rule legacy|hoop] [--eval 500 --seed 77777]'); process.exit(2); }
+    if (!p1) { console.error('usage: node tools/diagnose_policy.mjs <weights.json> [--rule legacy|hoop|hoop-v2] [--eval 500 --seed 77777]'); process.exit(2); }
     cnsRep = runLesionStudy(p1, { brainPath, rule: ruleOverride, seed, episodes, allowLocked, randomDraws, m2TopK, allM1, progress: true });
   }
 

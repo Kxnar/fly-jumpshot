@@ -1,6 +1,6 @@
 // Weights written before the horizontal hoop was introduced used the vertical target.
 export function checkRule(rule) {
-  if (rule !== 'legacy' && rule !== 'hoop') throw new Error(`Unknown rule '${rule}' (expected legacy or hoop)`);
+  if (rule !== 'legacy' && rule !== 'hoop' && rule !== 'hoop-v2') throw new Error(`Unknown rule '${rule}' (expected legacy, hoop or hoop-v2)`);
   return rule;
 }
 
