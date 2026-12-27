@@ -1,30 +1,32 @@
-# ts fly ballin
+# Fly Jumpshot
 
-A simulated fruit fly learns to pick up a basketball and shoot it through a hoop. Its controller uses a pruned graph of cell types from the MaleCNS v1.0 fruit fly connectome.
+Can a network built from fruit fly wiring learn to shoot a basketball? A simulated fly has to find the ball, pick it up and release it through a horizontal hoop. We compared a controller built from MaleCNS v1.0 wiring with shuffled wiring and a dense neural network of similar size.
 
-![Horizontal hoop pilot on validation start 4242](docs/hoop-pilot.png)
+![Matched MLP flying to the ball and shooting through the corrected hoop](docs/hoop-v2.webp)
 
-## Results
+The demo shows the lower-median run of the dense network, training seed 41, on a development start.
 
-**We found no scoring advantage for fly wiring.** Training was unreliable for every network. Five seeds are too few to rank them.
+## What learned to shoot?
 
-Each seed column counts baskets on the same 500 held-out starts, including failed pickups. The standard deviation is in percentage points across training seeds.
+**Nine of ten dense networks trained by trial and error made at least 400 of 500 shots.** One fell short with 364. The exact 95% interval for the fraction of training runs reaching that threshold is 55.5% to 99.7%.
 
-| Controller | Seed 21 | 22 | 23 | 24 | 25 | Mean | Sample SD |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| MaleCNS | 448 | 301 | 63 | 458 | 0 | **50.8%** | 42.7 pp |
-| Shuffled wiring | 425 | 73 | 0 | 392 | 497 | **55.5%** | 44.9 pp |
-| Matched MLP | 0 | 0 | 0 | 0 | 467 | **18.7%** | 41.8 pp |
+| PPO alone | Mean make rate | Runs at or above 80% | Runs with zero makes |
+|---|---:|---:|---:|
+| Matched MLP | 93.30% | 9/10 | 0 |
+| MaleCNS | 43.30% | 1/10 | 3 |
+| Shuffled wiring | 52.02% | 4/10 | 3 |
 
-**Simulator limitation.** The grip can put the ball below the floor. On 100 development starts from seed 4343, every first release by the seed 24 MaleCNS policy began with the ball centre below ground. The first free step lifts the centre to at least the ball radius. The [physics audit](docs/GROUNDED.md) also found pickup jumps of up to 0.92 m. These results use the original `hoop` rule. Select **hoop v2** for corrected carry physics.
+**We found no scoring advantage for fly wiring in this task, at this budget.** MaleCNS averaged 8.72 percentage points below shuffled wiring. The paired 95% interval ran from −50.17 to +32.73 points (exact sign-flip p = 0.652).
 
-The analytic controller made **500/500** in one evaluation. [Protocol](docs/HOOP_PROTOCOL.md) · [Checkpoints and evidence](results/hoop/)
+The [full results](docs/CONFIRMATION.md) include every seed and a separate comparison starting from solver supervision. We ran 63 development experiments first. All 45 in [round one](docs/LEARNING_DEV.md) missed the target. [Round two](docs/ROUND_TWO.md) led to the longer training budget.
+
+The earlier [original hoop results](results/hoop/) used a simulator that let the ball go below the floor and jump into the grip. The [corrected simulator](docs/GROUNDED.md) keeps it above the floor. Earlier scores are separate.
 
 ## Run it
 
-With Node 22 or newer, run `npm run serve` and open [localhost](http://127.0.0.1:8080/). The viewer shows a separate seed 1 pilot that made 89/100 on the validation starts used to select it.
+With Node 22 or newer, run `npm run serve` and open [the viewer](http://127.0.0.1:8080/). It has no npm dependencies. Switch controllers to watch the same training seed with different wiring.
 
-Run `npm test` for the tests or `node tools/check_hoop_results.mjs` to check the archive offline. [Training, replay and project layout](docs/RUNNING.md)
+Run `node tools/confirmation.mjs` to check the archive offline. Run `npm test` for the tests. The browser suite and capture tool need Chromium. Set `CHROME_PATH` if it is outside the Playwright cache. [Commands and project layout](docs/RUNNING.md)
 
 ## Network
 
@@ -35,14 +37,14 @@ Run `npm test` for the tests or `node tools/check_hoop_results.mjs` to check the
        ──▶ 5 actuators via MaleCNS muscle domains (wm -> pitch/yaw/thrust, fl -> grab, hl+ml -> push)
 ```
 
-Each first-layer cell type keeps its 32 strongest downstream connections. The resulting 6,686 edges retain 71.4% of log-compressed weight and 95.4% of raw synapses between these layers. The graph fixes hidden connection signs, sensory support and motor driver sets.
+Each first-layer cell type keeps up to 32 of its strongest downstream connections. Of 256 types, 83 have fewer than 32. The resulting 6,686 edges retain 71.4% of log-compressed weight and 95.4% of raw synapses between these layers. The graph fixes hidden connection signs, sensory support and motor driver sets.
 
 Training adjusts positive gains, biases and 659 motor readout weights. Of 2,231 stored parameters, 1,952 reach an output and change from initialization. Gains use `exp(log(3) * tanh(p))` to stay between 1/3 and 3.
 
 ## Approximations
 
 - The model reduces 151.9 million connections to three layers of cell types. Visual input propagates through three optic-lobe hops.
-- Neurotransmitter votes determine signs. Ties and missing evidence default to positive for 7 first-layer and 27 second-layer types. Motor readouts can change sign.
+- Neurotransmitter votes determine signs. Ties and missing evidence default to positive. [Seven first-layer and 27 second-layer types](results/sign-defaults.json) had no usable votes. Motor readouts can change sign.
 - The 26 observations replace a retina. Sensory assignments and tuning are hand-designed, including ball velocity on olfactory channels.
 - A make requires a downward crossing at 3.70 m with centre offset below 0.53 m. The simulator checks clearance at that instant and omits rim and backboard collisions.
 
@@ -50,8 +52,8 @@ Training adjusts positive gains, biases and 659 motor readout weights. Of 2,231 
 
 ## License
 
-Code and trained parameter files (`weights*.json`) are **MIT** — see [LICENSE](LICENSE).
+Code and trained parameters use the [MIT licence](LICENSE).
 
-`brain.json` is derived from the **MaleCNS v1.0** connectome and is **not** covered by MIT; it remains under **Creative Commons Attribution 4.0 International (CC-BY 4.0)**:
+`brain.json` is derived from the **MaleCNS v1.0** connectome and retains its **Creative Commons Attribution 4.0 International (CC-BY 4.0)** licence.
 
 > Berg, S. et al. *A complete male fruit fly connectome.* **Cell** 189(18), 5504–5526 (2026). Data: <https://male-cns.janelia.org/>
