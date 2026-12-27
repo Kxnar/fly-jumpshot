@@ -47,6 +47,12 @@ test('release uses current carrier, including after banking and climbing', () =>
 
 test('floor invariant across random starts, all actor kinds, random actions and analytic flight', () => {
   const graph = loadBrainJSON(), rng = makeRng(8372), e = fresh(), act = new Float64Array(C.ACT);
+  // Observe every position write, including all six 120 Hz carry substeps.
+  let y = e.ball.p[1];
+  Object.defineProperty(e.ball.p, '1', {
+    get: () => y,
+    set(value) { assert.ok(value >= C.BALL_R); y = value; },
+  });
   const controllers = KINDS.map(kind => {
     const b = makeBrain(kind, graph);
     return b.bindParams(b.initParams(rng));

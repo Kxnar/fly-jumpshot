@@ -168,17 +168,15 @@ function flyStep(env, act, dt) {
   const floor = attached ? Math.max(C.FLY_FLOOR, C.BALL_R - env.carryOffset[1]) : C.FLY_FLOOR;
   if (fly.p[1] < floor) {
     fly.p[1] = floor;
-    if (attached && fly.v[1] < 0) fly.v[1] = 0;
-    if (fly.v[1] < 0) fly.v[1] = -fly.v[1] * 0.25;
+    if (fly.v[1] < 0) fly.v[1] = attached ? 0 : -fly.v[1] * 0.25;
   }
   if (attached) {
     const [x, y, z] = env.ball.p;
     for (let j = 0; j < 3; j++) {
-      env.ball.p[j] = fly.p[j] + env.carryOffset[j];
+      const pos = fly.p[j] + env.carryOffset[j];
+      env.ball.p[j] = j === 1 ? Math.max(C.BALL_R, pos) : pos;
       env.ball.v[j] = fly.v[j];
     }
-    // Protect the exact inequality against subtraction round-off at contact.
-    env.ball.p[1] = Math.max(C.BALL_R, env.ball.p[1]);
     if (upThroughHoop(x, y, z, env.ball.p)) env.fromBelow = true;
   }
 }
@@ -197,14 +195,20 @@ export function downwardCrossing(x, y, z, p, h = C.HOOP) {
   return { point: [cx, h.y, cz], offset: Math.hypot(cx - h.x, cz - h.z), fraction };
 }
 
-function advanceBall(p, v, dt) {
+function advanceBall(p, v, dt, floor = -Infinity) {
+  let hit = false;
   const speed = Math.hypot(v[0], v[1], v[2]);
   const drag = C.BALL_DRAG * speed;
   for (let j = 0; j < 3; j++) {
     v[j] -= drag * v[j] * dt;
     if (j === 1) v[j] -= C.G * dt;
-    p[j] += v[j] * dt;
+    const next = p[j] + v[j] * dt;
+    if (j === 1 && next < floor) {
+      hit = true;
+      p[j] = floor;
+    } else p[j] = next;
   }
+  return hit;
 }
 
 // Grade even short releases. Find the closest point on the descending
@@ -229,14 +233,14 @@ function ballStep(env, dt) {
   const h = C.HOOP;
   const x = ball.p[0], y = ball.p[1];
   env.ballPrevZ = ball.p[2];
-  advanceBall(ball.p, ball.v, dt);
+  const hit = advanceBall(ball.p, ball.v, dt, env.rule === 'hoop-v2' ? C.BALL_R : -Infinity);
   if (env.rule !== 'legacy') {
     if (env.rule === 'hoop-v2' && upThroughHoop(x, y, env.ballPrevZ, ball.p)) env.fromBelow = true;
     env.crossing = downwardCrossing(x, y, env.ballPrevZ, ball.p);
     if (!env.fromBelow && env.crossing && env.crossing.offset < h.r - C.BALL_R) env.scored = true;
   }
 
-  if (ball.p[1] < C.BALL_R) {
+  if (hit || ball.p[1] < C.BALL_R) {
     ball.p[1] = C.BALL_R;
     if (ball.v[1] < 0) ball.v[1] = -ball.v[1] * C.BALL_RESTITUTION;
     ball.v[0] *= C.BALL_FRICTION;
