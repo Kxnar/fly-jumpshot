@@ -1,87 +1,76 @@
-:root {
-  --ink: #202442;
-  --cream: #fffaeb;
-  --orange: #ff8547;
-  color: var(--ink);
-  background: #fff6de;
-  font: 16px/1.3 system-ui, sans-serif;
+@font-face {
+  font-family: LM;
+  src: url(fonts/lmroman10-regular.otf) format("opentype");
+  font-display: swap;
 }
-* { box-sizing: border-box }
-body { margin: 0 }
-main { width: min(1080px, 94%, max(850px, 122vh)); margin: 0 auto; padding: clamp(10px, 2.4vh, 32px) 0 }
-header, #score, #score > span, h1, button, .controls, footer, .heading { display:flex; align-items:center }
-header, footer, .heading { justify-content: space-between }
-header { margin-bottom: clamp(10px, 1.8vh, 24px) }
-h1,h2 { margin: 0; line-height: 1.05 }
-h1 { font-size: clamp(26px, 4vw, 48px); font-weight: 1000; letter-spacing: -.065em; font-style: italic }
-h1 svg { width: 1.65em; margin-right: .14em }
-#score { font-size: 13px; font-weight: 850; letter-spacing: .045em; text-transform: uppercase }
-#score > span { gap: 9px; padding: 0 20px }
-#score > span + span { border-left: 2px solid #cdc6ae; padding-right: 4px }
-#score b { font: 900 30px/1 system-ui; font-variant-numeric: tabular-nums }
-.game, .activity { border: 3px solid var(--ink); border-radius: 22px; overflow: hidden }
-.game { background: var(--cream); box-shadow: 0 5px var(--ink) }
-.scene { position: relative; background: #9ee3ed }
+@font-face {
+  font-family: LM;
+  font-weight: bold;
+  src: url(fonts/lmroman10-bold.otf) format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: LM;
+  font-style: italic;
+  src: url(fonts/lmroman10-italic.otf) format("opentype");
+  font-display: swap;
+}
+html { color: #101010; background: white; font: 17px/1.32 LM, "Times New Roman", serif }
+body, h1, h2, p, figure { margin: 0 }
+article { max-width: 54em; width: 90%; margin: 3em auto 1.5em }
+header, footer, .abstract h2 { text-align: center }
+h1 { font-size: 2.04em; font-weight: normal; line-height: 1.15; text-wrap: balance }
+.author { margin: .85em 0 1.25em; font-size: 1.22em }
+.abstract { max-width: 43em; margin: 0 auto; font-size: .95em }
+.abstract h2 { font-size: 1.06em }
+h2 { font-size: 1.26em; margin: 0 0 .42em; line-height: 1.2 }
+section + section, figure + section { margin-top: 1.1em }
+section p, figcaption, aside { text-align: justify; hyphens: auto }
+section p + p { text-indent: 1.5em }
+.columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2.2em }
 canvas { display: block; width: 100% }
-#court { height: clamp(330px, min(49vh, 43vw), 490px); touch-action: none; cursor: grab }
+#apparatus { width: 94%; max-width: 48em; margin: 1.25em auto 1.7em; scroll-margin-top: 1.2em }
+#court { height: clamp(214px, 30vw, 282px); cursor: grab; touch-action: none }
 #court:active { cursor: grabbing }
-#phase, #pause { position: absolute; top: 16px; border-radius: 40px; font-weight: 850 }
-#phase { left: 16px; padding: 9px 16px; font-size: 14px; background: var(--ink); color: white; pointer-events:none }
-#phase[data-made] { background:#fbe268; color:var(--ink); outline:2px solid }
-#pause { right: 16px; width: 44px; padding: 0; background: var(--cream) }
-.controls { gap: 12px; padding: 14px 18px; border-top: 3px solid var(--ink) }
-button {
-  cursor:pointer; color:var(--ink); background:transparent; font: inherit; font-weight:800; letter-spacing:-.02em;
-  border: 2px solid; border-radius: 12px; padding: 0 18px; min-height:44px; justify-content:center; gap:8px;
-}
-button svg { width: 20px; height: 20px }
-button:disabled { opacity:.5; cursor:default }
-button:enabled:hover { background:#ffe68b }
-button:enabled:active { box-shadow:none; transform: translateY(2px) }
-:focus-visible { outline: 3px solid #6149ee; outline-offset: 2px }
-#court:focus-visible { outline-offset: -6px }
-.primary { background:var(--orange); box-shadow:0 3px var(--ink) }
-.hint { margin-left:auto; font-weight:650; font-size:14px }
-#timeline { padding: 4px 18px 16px }
-#lesson { font-weight: 750; margin-bottom: 9px }
-#stages { display: flex; gap: 6px; margin-bottom: 6px }
-#stages button { font-size:14px; flex:1; padding: 6px; border-color: #c8c4bc }
-#stages button[aria-pressed=true] { background: var(--ink); color:white; border-color: var(--ink) }
-.activity { background: var(--ink); color: var(--cream); margin-top: 22px; padding: 16px 22px 13px }
-h2 { font-size:20px; letter-spacing:-.025em }
-#action { color: #8ff6c2; font-weight: 750; font-size:14px }
-#neurons { height:clamp(70px, 10vh, 110px); margin:6px 0 }
-.labels { display:grid; grid-template-columns: 18% 29% 35% 18%; text-align:center; font-weight:700; font-size:14px }
-footer { font-size: 12px; padding: 14px 4px 0; gap: 10px }
-a { color: inherit; text-underline-offset: 3px }
-footer > a { font-weight: 750; white-space:nowrap }
-@media(min-width: 681px) and (max-height: 880px) {
-  .game:has(#learn[aria-expanded=true]) #court { height: max(275px, min(42vw, 100vh - 550px)) }
-}
-@media(max-width: 680px) {
-  main { width: 95%; padding-top: 16px }
-  header { margin-bottom: 16px }
-  h1 { font-size: clamp(20px,6.4vw,34px) }
-  #score { font-size: 9px }
-  #score > span { flex-direction:column; gap:3px; padding: 0 9px }
-  #score b { font-size: 21px }
-  .game, .activity { border-radius: 16px }
-  #court { height:clamp(255px, min(40vh,78vw), 360px) }
-  .controls { flex-wrap:wrap; justify-content:center; padding: 12px 10px 9px; gap:10px }
-  .hint { font-size: 12px; text-align:center; width:100% }
-  button { font-size:14px; padding: 0 10px; gap: 5px }
-  .controls button { flex:auto }
-  #phase { left:10px; top:10px; font-size:12px; padding:8px 12px }
-  #pause { top:8px; right:8px }
-  #timeline { padding:6px 8px 10px; font-size:13px }
-  #stages { gap: 3px }
-  #stages button { font-size:11px; flex-direction:column; gap:2px; padding:5px 0; border-radius:8px }
-  .activity { padding:12px 7px; margin-top:18px }
-  .heading { padding:0 4px }
-  h2 { font-size:16px }
-  #action { font-size:12px }
-  #neurons { height: 85px }
-  .labels { font-size:11px }
-  .labels span span { display:none }
-  footer { font-size:11px }
+figcaption, caption { font-size: .91em; line-height: 1.27; margin-top: .55em }
+#apparatus figcaption { text-align: center; text-wrap: balance }
+.controls { display: block; margin-top: .3em }
+.instruction { display: block }
+button, a { color: inherit; text-decoration: underline; text-underline-offset: .15em; cursor: pointer }
+button { border: none; background: none; padding: 0; font: inherit }
+button:disabled { color: #666; cursor: default }
+button:hover:enabled, a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 1.5px dashed; outline-offset: 3px }
+sup { font-size: .72em; line-height: 0 }
+sup a { text-decoration: none }
+#neurons { height: 185px }
+table { border-collapse: collapse; width: 94%; margin: 1em auto 0; border-block: 1.5px solid; font-size: .96em }
+caption { margin: 0 0 .4em }
+td, th { padding: .22em .6em; text-align: right; font-weight: normal }
+th:first-child { text-align: left }
+thead { border-bottom: 1px solid }
+#learning { margin: 1.5em 0 }
+#stages { display: flex; gap: .3em; justify-content: space-between }
+#stages button { min-width: 0; flex: 1; text-decoration: none; font-size: .93em }
+#stages button:is(:hover,[aria-pressed=true]) span { text-decoration: underline; text-underline-offset: .2em }
+#stages canvas { height: 90px }
+.reference { text-indent: -1.7em; margin-left: 1.7em }
+aside { font-size: .82em; margin: 1.15em 0 0 }
+aside::before { content: ""; display: block; width: 37%; border-top: 1px solid; margin-bottom: .5em }
+aside p + p { margin-top: .25em }
+footer { margin: 2.5em auto 0 }
+@media (max-width: 800px) {
+  html { font-size: 16px }
+  article { margin-top: 1.75em; width: min(90%, 34em) }
+  h1 { font-size: clamp(1.47em, 5vw, 2em) }
+  h1 br { display:none }
+  .author { margin: .65em 0 1em }
+  .columns { display: block }
+  .columns > div + div { margin-top: 1.25em }
+  #apparatus { width: 100%; margin: .85em auto 1.3em }
+  .controls { line-height: 2.15 }
+  #stages { flex-wrap:wrap; justify-content:center; gap:.65em .4em }
+  #stages button { flex: 0 1 31% }
+  #stages canvas { height: 72px }
+  #neurons { height: 175px }
 }

@@ -1,11 +1,7 @@
-import { HOOP, BALL_R } from '../src/config.js';
-
-const ink = '#202442';
-const turn = Math.PI * 2;
-const clamp = (x,a,b) => Math.max(a,Math.min(x,b));
+import { BALL_R, HOOP } from '../src/config.js';
 
 export function resize(canvas) {
-  const d = Math.min(2,devicePixelRatio);
+  const d = Math.min(3,window.devicePixelRatio);
   canvas.width = Math.round(canvas.clientWidth*d);
   canvas.height = Math.round(canvas.clientHeight*d);
   const g = canvas.getContext('2d');
@@ -13,200 +9,199 @@ export function resize(canvas) {
   return g;
 }
 
-function paint(g, fill, stroke, width) {
-  if (fill) { g.fillStyle = fill; g.fill(); }
-  if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.stroke(); }
-}
-function oval(g,x,y,rx,ry,fill,stroke,width=2,angle=0) {
-  g.beginPath();
-  g.ellipse(x,y,rx,ry,angle,0,turn);
-  paint(g,fill,stroke,width);
-}
-function path(g,points,color,width=2,fill) {
+function line(g,points,width=1) {
   g.beginPath();
   for (const [x,y] of points) g.lineTo(x,y);
-  if (fill) g.closePath();
-  paint(g,fill,color,width);
+  g.lineWidth = width;
+  g.stroke();
 }
 
-function park(g,w,h) {
-  const sky = g.createLinearGradient(0,0,0,h*0.65);
-  sky.addColorStop(0,'#7bd5f2');
-  sky.addColorStop(1,'#f9f5c8');
-  g.fillStyle = sky;
-  g.fillRect(0,0,w,h);
-  const unit = Math.min(w/800,h/370);
-  oval(g,w*0.72,h*0.21,39*unit,39*unit,'#ffe889');
-  for (const [x,y,s] of [[0.1,0.22,1],[0.44,0.13,0.7],[0.65,0.29,0.65],[0.98,0.18,1.2]]) {
-    for (const [dx,dy,r] of [[-35,0,18],[-6,-10,30],[23,0,21],[41,6,12]]) {
-      oval(g,w*x+dx*s*unit,h*y+dy*s*unit,r*s*unit,r*s*unit,'#fffbea');
-    }
-  }
-  // Fixed skyline and park silhouettes. Cache this layer between resizes.
-  for (let j=0; j<2; j++) {
-    const size = 54*unit;
-    for (let i=0; i<w/size+1; i++) {
-      const x = size*(i-j*0.65);
-      const y = h*(0.29+j*0.09+0.12*Math.sin(i*17+j*3)**2);
-      g.fillStyle = j ? '#76b6c0' : '#95cad1';
-      g.fillRect(x,y,size-2,h-y);
-      g.fillRect(x+size*0.16,y-size*0.13,size*0.4,size*0.15);
-      g.fillStyle = '#d8eedb80';
-      for (let col=1; col<5; col++) for (let row=1; row<=4; row++) {
-        g.fillRect(x+size*col/5-3,y+size*row/5,size*0.1,size*0.1);
-      }
-    }
-  }
-  for (let i=0; i<20; i++) {
-    const x = i*w/18, y = h*(0.5+0.044*Math.cos(i*17)), r = w/20*(1+0.18*Math.sin(i*19.7));
-    oval(g,x,y,r,r*0.98,'#408f79');
-    oval(g,x-r*0.15,y-r*0.18,r*0.9,r*0.8,i%2 ? '#67bb82' : '#91cb74');
-    path(g,[[x,h*0.7],[x,y],[x-r*0.3,y-r*0.22]],'#33736d',3*unit);
-  }
-  const edge = h*0.59;
-  g.fillStyle = '#368578';
-  g.fillRect(0,edge-h*0.052,w,h);
-  for (let i=0; i<=8; i++) path(g,[[i*w/8,edge],[i*w/8,h*0.455]],'#2a5c66',3*unit);
-  for (const y of [0.46,0.54]) path(g,[[0,h*y],[w,h*y]],'#2a5c66',2*unit);
-  for (let i=-1; i<80; i++) for (const dir of [-1,1]) {
-    path(g,[[w*i/76,h*0.46],[w*(i/76+dir*0.025),h*0.54]],'#29575e50',1);
-  }
-  g.fillStyle = '#f3ac70';
-  g.fillRect(0,edge,w,h-edge);
-  g.fillStyle = '#ce6351';
-  g.fillRect(0,edge,w,h*0.023);
-  for (let i=0;i<16;i++) {
-    path(g,[[i*w/15-w*0.05,edge],[i*w/15+w*0.05,h]],'#de8e5b',1);
-  }
-  const white = '#fff1cd';
-  path(g,[[w*0.98,h*0.92],[w*0.90,h*0.615],[0,h*0.615]],white,3);
-  path(g,[[0,h*0.92],[w,h*0.92]],white,3);
-  path(g,[[w*0.624,h*0.68],[w*0.917,h*0.68],[w*0.958,h*0.836],[w*0.66,h*0.836]],white,3,'#e77e5d');
-  oval(g,w*0.642,h*0.758,w*0.064,h*0.078,null,white,3,-0.07);
-  g.beginPath();
-  g.ellipse(w*0.85,h*0.76,w*0.39,h*0.138,0,1.65,4.64);
-  paint(g,null,white,3);
-  oval(g,-0.1*w,h*0.75,w*0.27,h*0.145,'#de7960',white,3);
-}
-
-function hoop(g,x,y,u,ground,front,made) {
-  const r = 0.95*u;
-  const post = x+1.98*u;
-  if (!front) {
-    oval(g,post,ground,0.9*u,0.18*u,'#7c463957');
-    const arm = [[post,ground],[post,y+0.7*u],[x+r,y-0.3*u]];
-    path(g,arm,ink,0.34*u);
-    path(g,arm,'#516194',0.18*u);
-    path(g,[[post,ground],[post,ground-1.7*u]],ink,0.59*u);
-    path(g,[[post,ground],[post,ground-1.7*u]],'#4d77c8',0.44*u);
-    const board = [[x+0.73*u,y-2.46*u],[x+1.77*u,y-2.13*u],[x+1.77*u,y+0.54*u],[x+0.73*u,y+0.2*u]];
-    path(g,board,ink,0.11*u,'#fffbeb');
-    path(g,[[x+1.05*u,y-0.97*u],[x+1.46*u,y-0.83*u],[x+1.46*u,y+0.06*u],[x+1.05*u,y-0.08*u]],'#df5334',0.07*u,'#fffbeb');
-    oval(g,x,y,r,r*0.21,'#72393565',ink,0.19*u);
-    oval(g,x,y,r,r*0.21,null,'#ff6936',0.1*u);
-  } else {
-    const net = Math.max(1,u*0.048);
-    for (let i=-4; i<=4; i++) {
-      for (const d of [-1,1]) {
-        path(g,[[x+i*r/4,y],[x+(i*0.16+d*0.18)*r,y+0.48*u],[x+i*0.14*r,y+u]],'#fff9db',net);
-      }
-    }
+// Pen noise is local to the drawing. Nothing here advances the reset stream.
+function pen(g,frame) {
+  let n = 19+frame;
+  const wobble = () => {
+    n = (Math.imul(1664525,n)+1013904223)>>>0;
+    return n/2147483648-1;
+  };
+  function stroke(points,width=1.6,shake=1,fill=false) {
     g.beginPath();
-    g.ellipse(x,y,r,r*0.21,0,0,Math.PI);
-    paint(g,null,ink,0.19*u);
-    paint(g,null,made ? '#ffeb63' : '#ff6936',0.11*u);
+    for (const [x,y] of points) g.lineTo(x+wobble()*shake,y+wobble()*shake);
+    if (fill) {
+      g.fillStyle = 'white';
+      g.fill();
+      g.fillStyle = 'black';
+    }
+    g.lineWidth = width;
+    g.stroke();
   }
+  function loop(x,y,a,b,width,shake=0.7,fill=true) {
+    const points = [];
+    for (let t=0;t<7;t+=0.29) points.push([x+a*Math.cos(t),y+b*Math.sin(t)]);
+    stroke(points,width,shake,fill);
+  }
+  return {stroke,loop,wobble};
 }
 
-function basketball(g,x,y,r,angle) {
+function fly(g,x,y,u,frame,pose) {
   g.save();
   g.translate(x,y);
-  g.rotate(angle);
-  const line = Math.max(1.4,r*0.105);
-  oval(g,0,0,r,r,'#ff772c',ink,line*1.6);
-  oval(g,0,0,r*0.48,r,null,ink,line);
-  path(g,[[-r,0],[r,0]],ink,line);
-  oval(g,-r*0.5,-r*0.44,r*0.17,r*0.26,'#ffd99d',null,0,0.5);
+  const scale = u/40;
+  g.scale(Math.cos(pose.yaw)>0 ? -scale : scale,scale);
+  g.rotate(-pose.pitch*0.23);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const {stroke,loop,wobble} = pen(g,frame);
+  // The legs were drawn individually.
+  for (const leg of [
+    [[-21,3],[-39,8],[-34,22],[-43,19]],
+    [[-14,6],[-24,24],[-17,32],[-25,31]],
+    [[-7,9],[-8,17],[-12,28]],
+    [[0,9],[7,19],[2,28],[11,29]],
+    [[6,6],[23,12],[20,23],[31,17]],
+    [[7,1],[33,4],[39,15]],
+  ]) stroke(leg,1.7,1.9);
+  const flap = 6*Math.sin(frame*2.1);
+  stroke([[-7,-7],[-19,-33],[-31,-41+flap],[-41,-39+flap],[-42,-31],[-35,-24],[-13,-10]],1.5,1.5);
+  stroke([[-10,-8],[-4,-34-flap],[3,-44-flap],[6,-42-flap],[10,-30],[4,-14],[-2,-6]],1.7,1.5);
+  stroke([[-29,-32],[-11,-11],[-23,-18]],0.9);
+  stroke([[-30,-3],[-19,-12],[-9,-10],[1,-14],[16,-9],[17,3],[8,11],
+    [-3,8],[-18,12],[-29,7],[-33,1],[-29,-5]],2.1,1.6,true);
+  for (let i=0;i<10;i++) {
+    const a = -28+i*3;
+    stroke([[a,4],[a+5+wobble()*2,-8],[a+2,6]],1.2,2.7);
+  }
+  stroke([[10,-15],[5,-31],[10,-34]],1.4,1.5);
+  stroke([[16,-13],[27,-28],[34,-22]],1.6,1.3);
+  loop(17,-3,11,12,1.8,1.4);
+  loop(12,-10,9.4,12.5,1.6);
+  loop(26,-5,5.7,6.5,1.5);
+  stroke([[8,-15],[8.3,-15.5]],3.4,0.2);
+  stroke([[28,-2],[28.3,-2]],2.7,0.2);
+  stroke([[19,3],[32,9],[31,13]],1.6);
   g.restore();
 }
 
-function fly(g,x,y,size,state,beat) {
-  g.save();
-  g.translate(x,y);
-  g.scale(size,size);
-  if (Math.cos(state.yaw)>0) g.scale(-1,1);
-  g.rotate(-state.pitch*0.45);
-  for (let i=-1; i<=1; i++) {
-    const l = state.holding ? 0.93 : 0.62;
-    path(g,[[i*0.16,0.04],[i*0.31,0.37],[0.09+i*0.45,l],[0.21+i*0.45,l]],ink,0.069);
+function ball(g,x,y,r,frame) {
+  const {loop,stroke} = pen(g,frame+52);
+  loop(x,y,r,r*0.96,1.6,r*0.085);
+  loop(x+0.4,y-0.6,r*0.93,r*1.04,0.85,r*0.1,false);
+  stroke([[x-r,y+1],[x,y-r*0.2],[x+r,y]],1.2,0.55);
+  stroke([[x-2,y-r],[x+0.23*r,y-0.45*r],[x+0.29*r,y+r*0.37],[x-1,y+r]],1.2,0.65);
+}
+
+function ring(g,x,y,r) {
+  const {loop,stroke} = pen(g,47);
+  loop(x,y,r,0.12*r,1.45,0.85,false);
+  stroke([[x+r*0.9,y],[x+r*1.23,y-2],[x+r*1.26,y-r*1.31]],1.6);
+  stroke([[x+r*1.24,y-r*0.9],[x+r*1.22,y+0.49*r]],1.4);
+  for (let i=-2;i<=2;i++) {
+    stroke([[x+r*i*0.42,y+3],[x+r*(i*0.37+0.12),y+r*0.48],[x+r*i*0.33,y+r*0.8]],0.85);
   }
-  oval(g,-0.32,0,0.45,0.29,'#ec9b47',ink,0.076,0.13);
-  for (const x of [-0.54,-0.34]) path(g,[[x+0.05,-0.24],[x-0.02,0.21]],ink,0.085);
-  for (const s of [-1,1]) {
+  stroke([[x-r*0.73,y+r*0.42],[x,y+r*0.5],[x+r*0.7,y+r*0.47]],0.85);
+}
+
+// The lateral view drops depth. s = 8 - z puts the hoop at 20 m.
+function projection(g,mini) {
+  const w = g.canvas.clientWidth, h = g.canvas.clientHeight;
+  const narrow = w<480;
+  const left = mini ? 3 : narrow ? 34 : 46;
+  const bottom = h-(mini ? 6 : 39);
+  const dx = (w-left-6)/26, dy = (bottom-(mini ? 6 : 14))/6;
+  const x = s => left+s*dx, y = height => bottom-height*dy;
+  const point = ([,height,z]) => [x(8-z),y(height)];
+  const size = mini ? Math.min(w*0.094,15) : Math.min(50,w*0.084);
+  const radius = Math.max(mini ? 3.5 : 8,BALL_R*dx);
+  const hoop = [x(8-HOOP.z),y(HOOP.y)];
+  function axes() {
+    g.font = (narrow ? 12 : 14)+'px LM, serif';
+    line(g,[[left,y(6)],[left,bottom],[x(26),bottom]]);
+    g.textAlign = 'center';
+    for (let i=0;i<=24;i+=narrow ? 4 : 2) {
+      line(g,[[x(i),bottom],[x(i),bottom+4]]);
+      g.fillText(i,x(i),bottom+17);
+    }
+    g.fillText('Longitudinal position (m)',x(13),h-2);
     g.save();
-    g.rotate(0.86+s*0.26+Math.sin(beat)*0.29);
-    oval(g,-0.52,0,0.63,0.215,'#e4ffffdf',ink,0.055);
-    path(g,[[-0.94,0],[-0.18,0]],'#78b7c6',0.045);
+    g.translate(narrow ? 10 : 13,y(3));
+    g.rotate(-Math.PI/2);
+    g.fillText('Height (m)',0,0);
     g.restore();
+    g.textAlign = 'right';
+    for (let i=0;i<=6;i++) {
+      line(g,[[left-4,y(i)],[left,y(i)]]);
+      g.fillText(i,left-7,y(i)+4);
+    }
   }
-  oval(g,0,0,0.34,0.37,ink);
-  oval(g,0.32,-0.07,0.39,0.39,'#ffd372',ink,0.07);
-  path(g,[[0.32,-0.36],[0.42,-0.61],[0.53,-0.66]],ink,0.06);
-  oval(g,0.51,-0.11,0.25,0.31,'#fa554d',ink,0.063);
-  oval(g,0.56,-0.15,0.12,0.18,ink);
-  oval(g,0.595,-0.22,0.053,0.064,'white');
-  g.restore();
+  function label(name,px,py,ox,oy) {
+    const sign = Math.sign(ox);
+    g.textAlign = sign===1 ? 'left' : 'right';
+    g.font = (narrow ? 13 : 16)+'px LM, serif';
+    g.fillText(name,px+ox,py+oy+4);
+    line(g,[[px+ox-3*sign,py+oy],[px,py]],0.75);
+  }
+  function paint(f,trail,ink,placing) {
+    const [bx,by] = point(f.ball), [fx,fy] = point(f.body.p);
+    const [hx,hy] = hoop;
+    g.fillStyle='white';
+    g.fillRect(0,0,w,h);
+    g.fillStyle='black';
+    if (mini) line(g,[[left,bottom],[w-1,bottom]],0.7);
+    else axes();
+    g.save();
+    g.beginPath();
+    g.rect(left+1,0,w-left-1,bottom+1);
+    g.clip();
+    if (placing) {
+      g.fillStyle='#eee';
+      g.fillRect(x(4),y(1),dx*2.8,dy);
+      g.fillStyle='black';
+    }
+    g.setLineDash(mini ? [2,2] : [5,4]);
+    if (trail.length) line(g,[...trail.map(point),[bx,by]],mini ? 0.8 : 1.25);
+    g.setLineDash([]);
+    if (mini) {
+      line(g,[[hx-6,hy],[hx+6,hy],[hx+6,hy-7]],1);
+      line(g,[[hx-5,hy],[hx-3,hy+5],[hx+3,hy+5],[hx+5,hy]],0.75);
+    } else ring(g,hx,hy,Math.max(15,dx*HOOP.r));
+    // The model has no individual leg coordinates. Place the end of the
+    // sketch at the simulated position so the legs clear the floor.
+    const bodyY = fy-0.78*size;
+    fly(g,fx,bodyY,size,ink,f.body);
+    ball(g,bx,by,radius,ink);
+    g.restore();
+    if (mini) return;
+    const lead = narrow ? 23 : 45;
+    const direction = fx < x(10) ? 1 : -1;
+    const together = Math.abs(bx-fx)<size*1.65 && Math.abs(by-bodyY)<size*1.7;
+    if (fx>left+2 && fx<w-6 && !together) {
+      const side = f.shots && fy>y(1) && fx<x(21) ? 1 : direction;
+      label('fly',fx+size*side,bodyY-size*0.22,side*lead,-lead*0.46);
+    }
+    if (bx>left && bx<w-3) {
+      const side = bx>x(13) ? -1 : 1;
+      const name = placing ? 'depth '+f.ball[0].toFixed(1)+' m' : f.made ? 'ball (basket)' : together ? 'fly and ball' : 'ball';
+      if (together && !placing) label(name,fx+size*side,bodyY,side*lead,-lead*0.8);
+      else label(name,bx+side*radius*0.78,by-radius*0.87,side*lead,-lead);
+    }
+    label('hoop',hx+dx*0.4,hy-7,narrow ? 6 : 12,-lead*1.14);
+    const ground = fx<x(10) ? 13 : 1;
+    label('ground',x(ground),bottom-2,lead*0.4,-lead*1.4);
+  }
+  function spot(px,py) {
+    return [Math.max(-2.6,Math.min(2.6,(py-y(BALL_R))*5/h)), BALL_R,
+      Math.max(1.2,Math.min(4,8-(px-left)/dx))];
+  }
+  return {paint,spot};
+}
+
+export function drawPanel(canvas,clip,i) {
+  const k = [9,40,72,74,68][i];
+  projection(resize(canvas),true).paint(clip[k],clip.slice(0,k).map(f=>f.ball),0,false);
 }
 
 export function court(canvas) {
-  const layer = document.createElement('canvas');
-  let g,w,h,s,u,vertical;
-  function fit() {
-    g = resize(canvas);
-    w = canvas.clientWidth;
-    h = canvas.clientHeight;
-    s = w/23.5;
-    u = Math.min(h*0.103,s*1.34);
-    vertical = Math.min(h*0.096,s*1.74);
-    layer.width = canvas.width;
-    layer.height = canvas.height;
-    const bg = layer.getContext('2d');
-    bg.scale(layer.width/w,layer.height/h);
-    park(bg,w,h);
-    g.lineCap = g.lineJoin = 'round';
-  }
-  function at([x,y,z]) {
-    return [(8-z+0.24*x)*s,h*0.76+x*h*0.044-y*vertical];
-  }
-  function spot(px,py) {
-    const x = clamp((py-h*0.76+BALL_R*vertical)/(h*0.044),-2.6,2.6);
-    return [x,BALL_R,clamp(8+0.24*x-px/s,1.2,4)];
-  }
-  function draw(frame,trail,beat,placing) {
-    const {ball,body,made} = frame;
-    g.drawImage(layer,0,0,w,h);
-    const [hx,hy] = at([HOOP.x,HOOP.y,HOOP.z]);
-    hoop(g,hx,hy,u,h*0.76,false,made);
-    for (const [x,,z] of [body.p,ball]) {
-      oval(g,...at([x,0,z]),u*0.68,u*0.15,'#70363059');
-    }
-    if (placing) {
-      path(g,[[2.6,4],[-2.6,4],[-2.6,1.2],[2.6,1.2]].map(([x,z])=>at([x,0,z])),ink,2,'#fff5ab88');
-    }
-    for (let i=0;i<trail.length;i++) {
-      if (i%2===0) oval(g,...at(trail[i]),Math.max(2.6,u*0.09),Math.max(2.6,u*0.09),'#fff9d4',ink,1);
-    }
-    fly(g,...at(body.p),Math.max(19,u*0.95),body,beat);
-    basketball(g,...at(ball),Math.max(10,u*BALL_R),frame.shots ? frame.k*0.22 : 0.52);
-    hoop(g,hx,hy,u,h*0.76,true,made);
-    if (made) {
-      for (const [dx,dy] of [[-1.2,-0.7],[-0.45,-1.4],[0.3,-0.9]]) {
-        const x = hx+dx*u, y = hy+dy*u;
-        path(g,[[x,y],[x+dx*u*0.45,y+dy*u*0.45]],ink,u*0.18);
-        path(g,[[x,y],[x+dx*u*0.45,y+dy*u*0.45]],'#ffe46a',u*0.1);
-      }
-    }
-  }
+  let plot;
+  function fit() { plot = projection(resize(canvas),false); }
   fit();
-  return {fit,draw,spot};
+  return {fit,draw:(...args)=>plot.paint(...args),spot:(...args)=>plot.spot(...args)};
 }

@@ -1,58 +1,71 @@
+import { CONTROL_DT, EPISODE_STEPS } from '../src/config.js';
 import { resize } from './court.js';
 
-// Each light represents one recorded value. Only the connecting lines are
-// sampled, from actual sensory, relay and actuator edges.
-export function activity(canvas, brain) {
-  let g,w,h,groups,links;
-  const colors = ['#6ae4fb','#a6f4bc','#ffbe74','#ff8c88'];
+// One source pixel per signal per decision. Cache the whole trial.
+// The vertical cursor follows playback, including during reproduction.
+const names = ['Senses','Relays','Descending','Muscles'];
+function raster(frames,k) {
+  const c = document.createElement('canvas');
+  // Passive flight after the buzzer has no further neural observations.
+  c.width = Math.min(EPISODE_STEPS,frames.length-1);
+  c.height = frames[0].signals[k].length;
+  const ctx = c.getContext('2d');
+  const pixels = ctx.createImageData(c.width,c.height);
+  for (let i=0;i<c.width;i++) {
+    const data = frames[i+1].signals[k];
+    for (let j=0;j<data.length;j++) {
+      const offset = 4*(j*c.width+i);
+      const shade = 255*(1-Math.sqrt(Math.abs(data[j])));
+      pixels.data.fill(shade,offset,offset+3);
+      pixels.data[offset+3] = 255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  return c;
+}
+
+export function activity(canvas) {
+  let g,w,h,source,layers;
   function fit() {
     g = resize(canvas);
     w = canvas.clientWidth;
     h = canvas.clientHeight;
-    const compact = w<640;
-    const grid = (centre,count,cols,width) => {
-      const rows = Math.ceil(count/cols);
-      const d = Math.min(w*width/cols,(h-4)/rows);
-      return Array.from({length:count},(_,i) => [
-        centre*w+(i%cols-(cols-1)*0.5)*d, h/2+(Math.floor(i/cols)-(rows-1)*0.5)*d,
-        Math.min(5,d*0.4),
-      ]);
-    };
-    groups = [grid(0.09,26,compact ? 4 : 6,0.15),grid(0.325,256,compact ? 16 : 32,0.235),
-      grid(0.645,512,compact ? 26 : 43,0.30),grid(0.91,5,1,0.13)];
-    links = [[],[],[]];
-    for (let j=0;j<brain.k1;j++) {
-      if (brain.wsPtr[j]<brain.wsPtr[j+1]) links[0].push([brain.wsIdx[brain.wsPtr[j]],j]);
-      if (brain.ePtr[j]<brain.ePtr[j+1]) links[1].push([j,brain.eJ[brain.ePtr[j]]]);
-    }
-    brain.acts.forEach((a,k) => a.js.forEach(j => links[2].push([j,k])));
-    // Thin out the drawing, keeping all activation values.
-    links = links.map(edges => edges.filter((_,i)=>i%Math.ceil(edges.length/36)===0));
+    source = null;
   }
-  function draw(values) {
+  function draw(frames,index) {
+    if (frames!==source) {
+      layers = names.map((_,i) => raster(frames,i));
+      source = frames;
+    }
+    const left = 83, width = w-left-9;
+    const bottom = h-32, top = 4;
+    const bands = [0,0.16,0.46,0.88,1];
+    const duration = Math.ceil((frames.length-1)*CONTROL_DT);
+    const scale = width/duration;
+    const progress = index*CONTROL_DT*scale;
     g.clearRect(0,0,w,h);
-    links.forEach((edges,k) => {
-      g.strokeStyle = colors[k];
-      for (const [i,j] of edges) {
-        const [x,y] = groups[k][i], [u,v] = groups[k+1][j];
-        g.globalAlpha = 0.025+0.19*Math.abs(values[k][i]);
-        g.beginPath();
-        g.moveTo(x,y);
-        g.bezierCurveTo((x+u)/2,y,(x+u)/2,v,u,v);
-        g.stroke();
-      }
+    g.font='13px LM, serif';
+    g.textAlign='right';
+    layers.forEach((layer,i) => {
+      const y = top+(bottom-top)*bands[i];
+      const height = (bottom-top)*(bands[i+1]-bands[i])-3;
+      g.fillText(names[i],left-6,y+height/2+4);
+      g.fillStyle='#f4f4f4';
+      g.fillRect(left,y,width,height);
+      g.fillStyle='black';
+      g.drawImage(layer,left,y,layer.width*CONTROL_DT*scale,height);
     });
-    groups.forEach((cells,k) => {
-      g.fillStyle = colors[k];
-      cells.forEach(([x,y,r],i) => {
-        const level = Math.sqrt(Math.abs(values[k][i]));
-        g.globalAlpha = 0.17+0.83*level;
-        g.beginPath();
-        g.arc(x,y,r*(0.7+0.3*level),0,2*Math.PI);
-        g.fill();
-      });
-    });
-    g.globalAlpha = 1;
+    g.fillStyle = 'white';
+    g.fillRect(left+progress-1,top,4,bottom-top);
+    g.fillStyle = 'black';
+    g.fillRect(left+progress,top,2,bottom-top);
+    g.fillRect(left,bottom,width,1);
+    g.textAlign='center';
+    for (let t=0;t<=duration;t++) {
+      g.fillRect(left+scale*t,bottom,1,4);
+      g.fillText(t,left+scale*t,bottom+15);
+    }
+    g.fillText('Time (s)',left+width/2,h-1);
   }
   fit();
   return {fit,draw};
