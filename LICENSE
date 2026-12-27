@@ -28,8 +28,9 @@ EXCEPTION: derived data artifacts
 covered by the MIT License above. It remains under the source dataset's terms:
 
     MaleCNS v1.0 — Creative Commons Attribution 4.0 International (CC-BY 4.0)
-    Berg, S. et al. "A complete male fruit fly connectome." Cell 189(18),
-    5504-5526 (2026). https://male-cns.janelia.org/
+    Berg, S. et al. "Sexual dimorphism in the complete Drosophila male central nervous
+    system connectome." Cell 189(18),
+    5504-5526.e15 (2026). https://male-cns.janelia.org/
 
 The same applies to anything else in this repository that is mechanically
 derived from `data/*.feather`, and to `weights-mlp-control.json`, which is a

@@ -24,6 +24,6 @@ Code and trained parameters use the [MIT licence](LICENSE).
 
 `brain.json` is derived from the **MaleCNS v1.0** connectome and retains its **Creative Commons Attribution 4.0 International (CC-BY 4.0)** licence.
 
-> Berg, S. et al. *A complete male fruit fly connectome.* **Cell** 189(18), 5504–5526 (2026). Data: <https://male-cns.janelia.org/>
+> Berg, S. et al. [*Sexual dimorphism in the complete Drosophila male central nervous system connectome.*](https://doi.org/10.1016/j.cell.2026.08.015) **Cell** 189(18), 5504–5526.e15 (2026). Data: <https://male-cns.janelia.org/>
 
 The bundled Latin Modern fonts use the [GUST Font License](web/fonts/GUST-FONT-LICENSE.TXT).
