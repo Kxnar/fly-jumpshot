@@ -1,5 +1,7 @@
 # The fly on the court
 
+The selected fly made **456 baskets in 500 fresh starts (91.2%)**. [Every outcome](score.json) is recorded in start order. This is one chosen controller. Other training runs varied widely.
+
 We shortlisted the six MaleCNS runs with at least 80 makes on the original 100 validation starts. On a separate 500 practice starts from 2921081792, C-50 led with 459. This actor learned from scratch with PPO. Its retained checkpoint came from iteration 1,440 (46,080 training episodes).
 
 We tried three ways to adjust that checkpoint. Each of 800 rounds compared the current controller and a small random change on the same 32 new starts. A miss cost 0.4 plus squared distance, a make just squared distance. We used the final crossing offset when available and otherwise the release estimate or a 2 m fallback, capping distance at 2 m. Trial one changed single gains or biases. Trials two and three also tried smaller and larger changes across the network. The wiring stayed fixed. All [practice counts](selection.json) include missed pickups.

@@ -1,203 +1,65 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ts fly ballin &mdash; Fly Jumpshot</title>
-<style>
-  :root {
-    --bg: #070b14;
-    --panel: rgba(15, 23, 42, 0.88);
-    --edge: rgba(148, 163, 184, 0.22);
-    --ink: #e2e8f0;
-    --dim: #94a3b8;
-    --accent: #38bdf8;
-    --good: #34d399;
-    --warn: #fbbf24;
-    --bad: #f87171;
-    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    background: var(--bg); color: var(--ink);
-    font: 13px/1.5 var(--mono);
-    display: grid; grid-template-columns: 1fr 330px;
-    overflow: hidden;
-  }
-  @media (max-width: 1020px) {
-    body { grid-template-columns: 1fr 296px; font-size: 12px; }
-  }
-  #stage { position: relative; overflow: hidden; }
-  canvas { display: block; width: 100%; height: 100%; }
-
-  #banner {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    background: rgba(7, 11, 20, 0.94); text-align: center; padding: 24px;
-    z-index: 20; color: var(--dim);
-  }
-  #banner.hide { display: none; }
-  #banner b { color: var(--ink); }
-
-  #hud {
-    position: absolute; left: 14px; top: 12px; pointer-events: none;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.92);
-  }
-  #hud .big { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
-  #hud .sub { color: var(--dim); font-size: 11px; margin-top: 2px; }
-  #toast {
-    position: absolute; left: 50%; top: 14%; transform: translateX(-50%);
-    font-size: 26px; font-weight: 700; letter-spacing: 0.08em;
-    color: #fef08a;
-    text-shadow: 0 2px 14px rgba(251,191,36,0.55), 0 2px 10px rgba(0,0,0,0.95);
-    opacity: 0; transition: opacity .16s;
-    pointer-events: none;
-  }
-  #toast.show { opacity: 1; }
-
-  aside {
-    background: var(--panel); border-left: 1px solid var(--edge);
-    padding: 12px 13px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px;
-  }
-  aside h1 { font-size: 15px; margin: 0; letter-spacing: .04em; }
-  aside h1 small { color: var(--dim); font-weight: 400; font-size: 11px; display: block; margin-top: 3px; letter-spacing: 0; }
-  fieldset { border: 1px solid var(--edge); border-radius: 6px; padding: 9px 10px 10px; margin: 0; }
-  legend { color: var(--accent); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 0 4px; }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; }
-  button {
-    font: inherit; font-size: 12px; color: var(--ink); background: rgba(56,189,248,0.10);
-    border: 1px solid var(--edge); border-radius: 5px; padding: 5px 9px; cursor: pointer;
-  }
-  button:hover:not(:disabled) { background: rgba(56,189,248,0.22); }
-  button[aria-pressed="true"] { background: var(--accent); color: #04121d; border-color: var(--accent); font-weight: 700; }
-  button:disabled { opacity: .4; cursor: not-allowed; }
-  label { display: block; color: var(--dim); font-size: 11px; margin: 7px 0 3px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  td { padding: 2px 0; vertical-align: top; }
-  td:last-child { text-align: right; color: var(--dim); }
-  td.k { color: var(--dim); }
-  .kv b { color: var(--ink); }
-  .note { color: var(--dim); font-size: 11px; line-height: 1.45; }
-  .note code { color: var(--accent); }
-  .ok { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
-  #chart { width: 100%; height: 52px; display: block; background: rgba(0,0,0,.28); border-radius: 4px; }
-  .keys { color: var(--dim); font-size: 11px; }
-  .keys kbd {
-    background: rgba(148,163,184,0.14); border: 1px solid var(--edge); border-radius: 3px;
-    padding: 0 4px; color: var(--ink);
-  }
-  a { color: var(--accent); }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff6de">
+  <title>Fly Jumpshot</title>
+  <script>
+    // Preserve the original viewer's controller, manual capture and experiment URLs.
+    const query = new URLSearchParams(location.search);
+    const archived = ['manual','rule','controller','weights','cam','seed'].some(key => query.has(key));
+    if (archived) {
+      location.replace('lab.html' + location.search);
+    }
+  </script>
+  <link rel="stylesheet" href="web/court.css">
 </head>
 <body>
-<div id="stage">
-  <canvas id="view"></canvas>
-  <div id="hud">
-    <div class="big" id="hudTitle">loading&hellip;</div>
-    <div class="sub" id="hudSub"></div>
-    <div class="sub" id="hudRule"></div>
-  </div>
-  <div id="toast"></div>
-  <div id="banner"><div>loading MaleCNS brain &mdash; <b>brain.json</b></div></div>
-</div>
-
-<aside>
-  <h1>ts fly ballin
-    <small><span id="srcTag">MaleCNS v1.0</span> <span id="srcTail">connectome backbone. Nothing in a fly connectome encodes shooting.</span></small>
-  </h1>
-
-  <fieldset>
-    <legend>controller</legend>
-    <div class="row">
-      <button id="cCns" aria-pressed="true" title="MaleCNS v1.0 visuomotor backbone">MaleCNS connectome</button>
-      <button id="cMlp" aria-pressed="false" title="Placeholder MLP control - NOT a connectome">MLP control</button>
-      <button id="cCnsShuffled" aria-pressed="false" hidden title="Degree-shuffled MaleCNS wiring control">shuffled connectome</button>
-      <button id="cMlpMatched" aria-pressed="false" hidden title="Parameter-matched MLP control - NOT a connectome">matched MLP</button>
+<main>
+  <header>
+    <h1><svg viewBox="0 0 78 60" aria-hidden="true" fill="#fffdf5" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M42 25C23 -1 3 0 4 11Q5 19 31 29Q8 20 10 30Q12 38 35 38Z"/>
+      <circle cx="49" cy="32" r="23" fill="#ff793e"/>
+      <path fill="none" d="M27 25L71 39M56 10L42 54M31 17Q48 29 28 41M68 20Q48 33 62 51"/>
+    </svg>Fly Jumpshot</h1>
+    <div id="score" aria-label="Session score"><span><b id="made">0</b><span id="basketsLabel">baskets</span></span><span><b id="shots">0</b><span id="shotsLabel">shots</span></span></div>
+  </header>
+  <section class="game" aria-label="Basketball court">
+    <div class="scene">
+      <canvas id="court" tabindex="0" aria-label="Set the ball down on the left of the court, or use the arrow keys to move its starting spot"></canvas>
+      <span id="phase" role="status">Waking up…</span>
+      <button id="pause" aria-label="Pause">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg>
+      </button>
     </div>
-    <div class="note" id="ctlInfo" style="margin-top:6px">-</div>
-  </fieldset>
-
-  <fieldset>
-    <legend>mode</legend>
-    <div class="row" style="margin-bottom:6px">
-      <button id="hoopRule">original hoop</button>
-      <button id="hoop-v2Rule">hoop v2</button>
-      <button id="legacyRule">legacy target</button>
+    <div class="controls">
+      <button class="primary" id="learn" aria-expanded="false" aria-controls="timeline">
+        <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 6"/></svg>
+        <span>Watch it learn</span>
+      </button>
+      <button id="replay" disabled>
+        <svg viewBox="0 0 22 22" fill="currentColor"><path d="M11 4v14L2 11zm9 0v14l-9-7z"/></svg>
+        Replay
+      </button>
+      <span class="hint">Drag the ball to try a new spot</span>
     </div>
-    <div class="row">
-      <button id="mBrain" aria-pressed="true">watch brain</button>
-      <button id="mFly">fly it</button>
-      <button id="mTrain">train here</button>
+    <div id="timeline" hidden>
+      <div id="lesson"></div>
+      <div id="stages" aria-label="Learning stages"></div>
+      <small>Each rate comes from 500 practice starts. Pick any stage to watch it again.</small>
     </div>
-    <div class="row" style="margin-top:6px">
-      <button id="bReset">reset</button>
-      <button id="bCam">camera: chase</button>
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>run</legend>
-    <table>
-      <tr><td class="k">episode</td><td id="sEp">-</td></tr>
-      <tr><td class="k">carrying</td><td id="sHold">-</td></tr>
-      <tr><td class="k">pickup</td><td id="sPickup">-</td></tr>
-      <tr><td class="k">dist to rim</td><td id="sDist">-</td></tr>
-      <tr><td class="k">shots</td><td id="sShots">-</td></tr>
-      <tr><td class="k">crossing offset</td><td id="sMiss">-</td></tr>
-      <tr><td class="k">scored</td><td id="sScore">-</td></tr>
-      <tr><td class="k">return</td><td id="sRet">-</td></tr>
-    </table>
-    <label>thrust trim <span id="lTrim" class="warn">0</span></label>
-    <input type="range" id="trim" min="-100" max="100" value="0">
-  </fieldset>
-
-  <fieldset id="cnsBox">
-    <legend>controller detail</legend>
-    <div class="kv note" id="brainInfo">-</div>
-    <label id="lChart">m1 relay activity (mean |h|)</label>
-    <canvas id="chart" width="300" height="52"></canvas>
-    <div class="row" style="margin-top:8px">
-      <button id="bReport">download report</button>
-      <button id="bDownloadWeights">save weights</button>
-    </div>
-  </fieldset>
-
-  <fieldset id="trainBox" hidden>
-    <legend>in-browser training</legend>
-    <div class="note" id="trainInfo">CEM in a worker. Nothing here uses a GPU.</div>
-    <label>iterations <span id="lIters">3000</span></label>
-    <input type="range" id="trIters" min="100" max="8000" step="100" value="3000">
-    <div class="row" style="margin-top:6px">
-      <button id="bGo">start</button>
-      <button id="bStop" disabled>stop</button>
-      <button id="bApply" disabled>use result</button>
-    </div>
-    <table style="margin-top:8px">
-      <tr><td class="k">iter</td><td id="tIter">0</td></tr>
-      <tr><td class="k">mean-elite</td><td id="tMean">-</td></tr>
-      <tr><td class="k">sigma</td><td id="tSigma">-</td></tr>
-      <tr><td class="k">elite scoring</td><td id="tSucc">-</td></tr>
-    </table>
-  </fieldset>
-
-  <fieldset id="keysBox" hidden>
-    <legend>manual control</legend>
-    <div class="keys">
-      <kbd>W</kbd>/<kbd>S</kbd> pitch &middot; <kbd>A</kbd>/<kbd>D</kbd> yaw &middot;
-      <kbd>Space</kbd> hold/release legs &middot; <kbd>Q</kbd>/<kbd>E</kbd> leg push power<br>
-      <kbd>Shift</kbd> more thrust &middot; <kbd>Ctrl</kbd> less &middot; <kbd>R</kbd> reset
-    </div>
-  </fieldset>
-
-  <div class="note" id="provenanceFooter">
-    The connectome controller uses wiring and inferred cell polarities from MaleCNS v1.0
-    (<a href="https://male-cns.janelia.org/" target="_blank" rel="noopener">male-cns.janelia.org</a>,
-    Berg et al., <i>Cell</i> 189(18), 5504-5526, 2026, CC-BY 4.0) pruned to a 3-layer visuomotor backbone.
-    Training adjusts gains, biases and motor readout weights.
-  </div>
-</aside>
-
-<script type="module" src="./web/app.js"></script>
+  </section>
+  <section class="activity">
+    <div class="heading"><h2>Inside the fly’s brain</h2><span id="action"></span></div>
+    <canvas id="neurons" aria-label="Live activations. Brighter dots mean stronger signals."></canvas>
+    <div class="labels"><span>Senses</span><span>Relays</span><span>Descending<span> neurons</span></span><span>Muscles</span></div>
+  </section>
+  <footer>
+    <span>Built from <a href="https://male-cns.janelia.org/">MaleCNS v1.0</a> fruit fly wiring · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+    <a href="lab.html">Other brains ↗</a>
+  </footer>
+</main>
+<script type="module" >if (!archived) import('./web/game.js');</script>
 </body>
 </html>
