@@ -2,7 +2,17 @@
 
 A simulated fruit fly learns to grab a basketball and shoot it through a horizontal hoop using a feed-forward policy constrained by a pruned, cell-type-level graph from the **MaleCNS v1.0** male *Drosophila* connectome, with engineered sensory tuning and learned motor readouts.
 
-**Current status:** A controller built on fixed fly wiring can learn both the new horizontal-hoop task (89/100 on one development validation run) and the earlier vertical-target task, but training is unreliable across seeds and **the biological wiring shows no scoring advantage**. In a five-seed evaluation under the earlier vertical-target rule (seeds 11–15, 5,000 held-out starts per seed = 25,000 starts per arm, [docs/SCORING.md](docs/SCORING.md)), the MaleCNS connectome averaged **13,757/25,000 (55.03%, 95% seed bootstrap 17.09%–92.96%)** because **two of five connectome seeds learned nothing useful (0/5,000 each)**; **shuffled wiring did at least as well at 19,690/25,000 (78.76%)**, and a parameter-matched MLP scored **24,831/25,000 (99.32%)**. The earlier 493/500, 494/500, and 496/500 figures were single training runs (`seed 1`), not the typical connectome outcome. The pre-registered five-seed horizontal-hoop comparison on locked bank `731946217` ([docs/HOOP_PROTOCOL.md](docs/HOOP_PROTOCOL.md)) is running now and its headline waits for that result.
+**We found no scoring advantage for fly wiring.** Training was unreliable for every network. Five training seeds are too few to rank them.
+
+Each cell under a seed is the number of baskets on the same 500 held-out starts. Missed pickups count as misses. The last two columns describe variation across the five training runs, with standard deviations in percentage points.
+
+| Controller | Seed 21 | 22 | 23 | 24 | 25 | Mean | Sample SD |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MaleCNS | 448 | 301 | 63 | 458 | 0 | **50.8%** | 42.7 pp |
+| Shuffled wiring | 425 | 73 | 0 | 392 | 497 | **55.5%** | 44.9 pp |
+| Matched MLP | 0 | 0 | 0 | 0 | 467 | **18.7%** | 41.8 pp |
+
+The deterministic analytic controller made **500/500** on those starts in a single evaluation. [Protocol](docs/HOOP_PROTOCOL.md) · [Checkpoints and results](results/hoop/) · [Earlier vertical-target study](docs/SCORING.md)
 
 ```
 26 obs ──▶ modality-constrained receptive fields (rank 26/26)
@@ -23,13 +33,11 @@ All controllers keep the same 26 observations, 5 commands, start distribution, a
 
 ![Horizontal hoop pilot on validation start 4242](docs/hoop-pilot.png)
 
-### Preliminary development results (five-seed held-out comparison pending)
+### Checking the five-run result
 
-| Controller | Params | Split | Makes / N | Notes |
-|---|---:|---|---:|---|
-| **MaleCNS v2 pilot** (`weights-hoop-pilot.json`) | 2,231 | **One-seed validation** (`seed 1`, `val 4242`, iter 320/400) | **89 / 100 (89.0%)** | **Validation only — same 100 starts selected the checkpoint; NOT a held-out result.** |
-| Analytic damped-ballistic baseline (`tools/analytic_baseline.mjs --rule hoop`) | 0 | Development (`seed 4343`) | **500 / 500 (100.0%)** | Pure-physics obs-only BVP solver; 1.00 shot/ep (`100/100` on `4242`). |
-| Five-seed comparison (`cns`, `cns-shuffled`, `mlp-matched`) | 2,231–2,245 | Locked held-out (`seed 731946217`, `N = 500`, seeds `21–25`) | *Pending* | Protocol locked in [docs/HOOP_PROTOCOL.md](docs/HOOP_PROTOCOL.md); headline waits for `logs/hoop-comparison/summary.json`. |
+`node tools/check_hoop_results.mjs` checks the archived graph and checkpoint hashes, learning-rate choices, per-run counts, means, standard deviations and paired differences without simulating new starts. The [archive guide](results/hoop/README.md) describes what the check covers.
+
+The viewer shows a separate seed 1 pilot that made 89/100 on the validation starts used to select it. It is excluded from the five-run comparison.
 
 Run `npm run serve` and open `http://127.0.0.1:8080/` to watch the horizontal-hoop pilot (select **legacy target** in the UI to replay the earlier vertical-target controllers).
 
@@ -39,10 +47,10 @@ node tools/train.mjs --rule hoop --brain cns --seed 1 --iters 400 --lr 0.003 --e
 node tools/capture_demo.mjs --rule hoop --brain cns --seed 4242 --out-image /tmp/shot-hoop.png
 ```
 
-Once the five-seed hoop checkpoints are written, the causal lesion comparison between connectome and shuffled wiring runs directly under the horizontal hoop rule:
+To compare the first pair of saved checkpoints on development starts, run
 
 ```bash
-node tools/diagnose_policy.mjs --rule hoop --compare <cns-hoop.json> <shuf-hoop.json> --eval 500 --seed 4343 --markdown docs/LESION_STUDY_HOOP.md
+node tools/diagnose_policy.mjs --rule hoop --compare results/hoop/final-cns-s21-lr0.003-evaluated.json results/hoop/final-cns-shuffled-s21-lr0.003-evaluated.json --eval 500 --seed 4343 --markdown docs/LESION_STUDY_HOOP.md
 ```
 
 ---
@@ -53,7 +61,7 @@ The earlier `main` simulator checked a vertical target plane (`z = -12.0 m`, `v.
 
 ### Five-seed comparison (`seeds 11–15`, 5,000 held-out starts per seed on `seed 610246`)
 
-Full report, per-seed tables, and exact retraining/replay commands are in [docs/SCORING.md](docs/SCORING.md), [docs/SCORING_RUNS.md](docs/SCORING_RUNS.md), and [results/scoring/report.json](results/scoring/report.json) (all four arms trained with identical PPO settings: 400 iters × 64 eps, `lr 0.003→0.0003`, `FLY_SHOT_BONUS_CAP=1`; locked seeds `900001` and `731946217` untouched).
+Full report, per-seed tables, and exact retraining/replay commands are in [docs/SCORING.md](docs/SCORING.md), [docs/SCORING_RUNS.md](docs/SCORING_RUNS.md), and [results/scoring/report.json](results/scoring/report.json) (all four arms trained with identical PPO settings: 400 iters × 64 eps, `lr 0.003→0.0003`, `FLY_SHOT_BONUS_CAP=1`; that experiment used neither the reserved bank nor the horizontal-hoop bank).
 
 - **Two of five MaleCNS seeds (`12` and `15`) learned nothing useful (`0/5,000` each)**, while seeds `11`, `13`, and `14` scored `85.46%`, `97.40%`, and `92.28%`.
 - **Shuffled wiring did at least as well** (`78.76%` vs `55.03%`; paired real minus shuffled mean difference **−23.73 percentage points**, 95% t-CI `−76.83 to +29.37`, exact two-sided sign-flip `p = 0.125`; 1 of 5 shuffled seeds failed).
@@ -193,7 +201,8 @@ tools/diagnose_policy.mjs      causal lesion study & failure-mode analyzer (hoop
 tools/capture_demo.mjs         headless Chromium + ffmpeg made-shot screenshot/clip capture
 tools/bench.mjs                physics, forward-pass, and CEM throughput benchmark harness
 tools/verify_brain.mjs         automated rank, finite-difference gradient, and shuffle invariant checker
-docs/HOOP_PROTOCOL.md          locked horizontal-hoop five-seed evaluation protocol (seed 731946217)
+docs/HOOP_PROTOCOL.md          prespecified horizontal-hoop comparison (completed)
+results/hoop/                  frozen checkpoints, development choices and recorded evaluations
 docs/SCORING.md                five-seed legacy vertical-target report, diagnosis, and repro commands
 docs/SCORING_RUNS.md           per-seed legacy measurements (seeds 11-15 on 5,000-start bank 610246)
 docs/EVALUATION_PROTOCOL.md    earlier legacy-rule evaluation protocol (seed 900001)
