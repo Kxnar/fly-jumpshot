@@ -26,7 +26,7 @@ import { pathToFileURL } from 'node:url';
 import * as C from '../src/config.js';
 import { checkRule } from '../src/rule.js';
 import { checkBanks } from './evalkit.mjs';
-import { downwardCrossing, makeEnv, makeRng, reset, observe, step } from '../src/sim.js';
+import { upThroughHoop, downwardCrossing, makeEnv, makeRng, reset, observe, step } from '../src/sim.js';
 
 export const BALL_DT = C.DT * C.SUBSTEPS;            // the ball integrates once per control step
 export const HOOP_P = Object.freeze([C.HOOP.x, C.HOOP.y, C.HOOP.z]);
@@ -55,7 +55,8 @@ export function rolloutBall(p0, v0, opts = {}) {
   const g = opts.g ?? C.G;
   const rule = checkRule(opts.rule ?? 'legacy');
   const rimR = opts.scoreR ?? scoreRadius(rule);
-  const target = { x: rim[0], y: rim[1], z: rim[2] };
+  const target = { x: rim[0], y: rim[1], z: rim[2], r: C.HOOP.r };
+  let fromBelow = false;
   let px = p0[0], py = p0[1], pz = p0[2];
   let vx = v0[0], vy = v0[1], vz = v0[2];
   let closest = Math.hypot(px - rim[0], py - rim[1], pz - rim[2]);
@@ -82,10 +83,11 @@ export function rolloutBall(p0, v0, opts = {}) {
     const dd = Math.hypot(px - rim[0], py - rim[1], pz - rim[2]);
     if (dd < closest) closest = dd;
     if (rule !== 'legacy') {
+      if (rule === 'hoop-v2' && upThroughHoop(prevX, prevY, prevZ, [px, py, pz], target)) fromBelow = true;
       const crossing = downwardCrossing(prevX, prevY, prevZ, [px, py, pz], target);
       if (crossing) {
         return { ...res, crossed: true, cross: crossing.point, offset: crossing.offset,
-          miss: crossing.offset, scored: crossing.offset < rimR, closest, steps: k + 1, vCross: [vx, vy, vz] };
+          miss: crossing.offset, scored: !fromBelow && crossing.offset < rimR, closest, steps: k + 1, vCross: [vx, vy, vz] };
       }
       if (py <= rim[1] && vy <= 0) { res.steps = k + 1; break; }
     } else if (prevZ > rim[2] && pz <= rim[2]) {

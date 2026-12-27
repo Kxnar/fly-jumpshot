@@ -38,7 +38,7 @@ export function makeEnv(rng, rule = 'legacy') {
     fly: { p: [0, 0, 0], v: [0, 0, 0], yaw: Math.PI, pitch: 0, yawRate: 0, pitchRate: 0, thrust: 0 },
     ball: { p: [0, 0, 0], v: [0, 0, 0] },
     ballPrevZ: 0,
-    holding: false,
+    holding: false, fromBelow: false,
     carryOffset: [0, 0, 0],
     heldFor: 0,
     cooldown: 0,
@@ -75,6 +75,7 @@ export function reset(env, rng = env.rng) {
   env.crossing = null;
   env.ballPrevZ = ball.p[2];
   env.holding = false;
+  env.fromBelow = false;
   env.carryOffset.fill(0);
   env.heldFor = 0;
   env.cooldown = 0;
@@ -171,13 +172,22 @@ function flyStep(env, act, dt) {
     if (fly.v[1] < 0) fly.v[1] = -fly.v[1] * 0.25;
   }
   if (attached) {
+    const [x, y, z] = env.ball.p;
     for (let j = 0; j < 3; j++) {
       env.ball.p[j] = fly.p[j] + env.carryOffset[j];
       env.ball.v[j] = fly.v[j];
     }
     // Protect the exact inequality against subtraction round-off at contact.
     env.ball.p[1] = Math.max(C.BALL_R, env.ball.p[1]);
+    if (upThroughHoop(x, y, z, env.ball.p)) env.fromBelow = true;
   }
+}
+
+// Passing up through the opening cannot set up a basket on the same possession.
+export function upThroughHoop(x, y, z, p, h = C.HOOP) {
+  if (!(y <= h.y && p[1] > h.y)) return false;
+  const t = (h.y - y) / (p[1] - y);
+  return Math.hypot(x + t * (p[0] - x) - h.x, z + t * (p[2] - z) - h.z) < h.r;
 }
 
 export function downwardCrossing(x, y, z, p, h = C.HOOP) {
@@ -221,8 +231,9 @@ function ballStep(env, dt) {
   env.ballPrevZ = ball.p[2];
   advanceBall(ball.p, ball.v, dt);
   if (env.rule !== 'legacy') {
+    if (env.rule === 'hoop-v2' && upThroughHoop(x, y, env.ballPrevZ, ball.p)) env.fromBelow = true;
     env.crossing = downwardCrossing(x, y, env.ballPrevZ, ball.p);
-    if (env.crossing && env.crossing.offset < h.r - C.BALL_R) env.scored = true;
+    if (!env.fromBelow && env.crossing && env.crossing.offset < h.r - C.BALL_R) env.scored = true;
   }
 
   if (ball.p[1] < C.BALL_R) {
@@ -318,6 +329,7 @@ function legStep(env, act) {
       env.holding = true;
       env.pickup = true;
       if (env.rule === 'hoop-v2') {
+        env.fromBelow = false;
         // Inelastic catch at the contact point. RECOIL gives the ball/fly
         // mass ratio implied by the existing release impulse.
         for (let j = 0; j < 3; j++) {

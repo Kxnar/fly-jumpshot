@@ -78,3 +78,17 @@ test('floor invariant across random starts, all actor kinds, random actions and 
     }
   }
 });
+
+test('ascending through the opening disqualifies the same shot only under hoop-v2', () => {
+  for (const rule of ['hoop', 'hoop-v2']) {
+    const e = reset(makeEnv(makeRng(0),rule));
+    e.ball.p = [0, C.HOOP.y - 0.1, C.HOOP.z];
+    e.ball.v = [0, 3, 0];
+    e.shots = 1;
+    for (let i = 0; i < 30 && !e.crossing; i++) step(e,[0,0,0,0,0]);
+    assert.equal(e.crossing.offset,0);
+    assert.equal(e.scored,rule === 'hoop');
+    reset(e);
+    assert.equal(e.fromBelow,false);
+  }
+});
